@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090a">
+<title>2K14 Hair Transfer Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#09090a;--panel:#19191d;--line:#303036;--red:#d71920;--muted:#a4a4ad}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#app{height:100%;height:100dvh;display:flex;flex-direction:column}
+#views{position:relative;flex:1;min-height:0;background:var(--bg)}
+.tool{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);display:none}
+.tool.active{display:block}
+nav{height:76px;min-height:76px;display:grid;grid-template-columns:1fr 1fr;background:#191b21;border-top:1px solid #30323a;padding:5px 18px calc(5px + env(safe-area-inset-bottom));gap:12px}
+nav button{border:0;border-radius:18px;background:transparent;color:#aeb0b8;font-size:13px;font-weight:700;letter-spacing:.2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+nav button.active{color:#fff;background:#302d3c}
+nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.active svg{color:#fff}
+@media(min-width:900px){nav{max-width:520px;width:100%;margin:0 auto;border-radius:14px 14px 0 0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="views">
+    <iframe class="tool active" id="hairView" src="hair-swap.html" title="Hair Swap Studio" allow="clipboard-read; clipboard-write"></iframe>
+    <iframe class="tool" id="iffView" src="iff-explorer.html" title="IFF Explorer" allow="clipboard-read; clipboard-write"></iframe>
+  </main>
+  <nav aria-label="Tool navigation">
+    <button type="button" class="active" id="hairTab" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 7 4h10l3 3.5v12H4z"/><path d="M8 4c0 3 8 3 8 0M8 12c1.2-1.5 6.8-1.5 8 0M9 16h6"/></svg>
+      <span>Hair Swap</span>
+    </button>
+    <button type="button" id="iffTab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10h6M8 13h4"/></svg>
+      <span>IFF Explorer</span>
+    </button>
+  </nav>
+</div>
+<script>
+(() => {
+  const hairTab=document.getElementById('hairTab');
+  const iffTab=document.getElementById('iffTab');
+  const hairView=document.getElementById('hairView');
+  const iffView=document.getElementById('iffView');
+  function show(which){
+    const hair=which==='hair';
+    hairTab.classList.toggle('active',hair);
+    iffTab.classList.toggle('active',!hair);
+    hairTab.setAttribute('aria-selected',String(hair));
+    iffTab.setAttribute('aria-selected',String(!hair));
+    hairView.classList.toggle('active',hair);
+    iffView.classList.toggle('active',!hair);
+  }
+  hairTab.addEventListener('click',()=>show('hair'));
+  iffTab.addEventListener('click',()=>show('iff'));
+})();
+</script>
+</body>
+</html>

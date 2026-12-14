@@ -1,0 +1,396 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>NBA 2K14 Hair Swap Tool</title>
+<meta name="claude:search" content="Browser tool for NBA 2K14 hihead .n2km files. Pick a hair .n2km and it puts that hairstyle on the built-in head model, fits it to the face, removes facial hair, checks the file for Blender 2.79 and shows a 3D preview. Also called a 2K14 hair converter or head swap tool.">
+<meta name="theme-color" content="#09090a"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{--bg:#09090a;--fg:#f3f3f4;--card:#141416;--mut:#9b9ba2;--ac:#d71920;--ac2:#8f0f15;--ln:#2a2a2e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+body{margin:0 auto;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;max-width:780px}
+.hd{border-left:4px solid var(--ac);padding:2px 0 2px 12px;margin:6px 0 14px}h1{font-size:22px;margin:0;letter-spacing:.5px;text-transform:uppercase;font-weight:800}h1 span{color:var(--ac)}.sub{color:var(--mut);font-size:13px}
+.tabs{display:flex;gap:0;margin:0 0 12px;border:1px solid var(--ac);border-radius:10px;overflow:hidden}.tabs button{flex:1;margin:0;border-radius:0;background:transparent;color:var(--mut);font-weight:700;letter-spacing:.3px}.tabs button.on{background:var(--ac);color:#fff}
+.card{background:var(--card);border:1px solid var(--ln);border-top:2px solid var(--ac);border-radius:10px;padding:14px;margin:12px 0}
+button,label.b{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:11px 16px;font-size:15px;font-weight:600;display:inline-block;margin:4px 4px 4px 0;cursor:pointer}button:hover,label.b:hover{background:#ef2b33}
+button.g{background:transparent;border:1px solid var(--ac);color:var(--fg)}button:disabled{opacity:.35;cursor:default}
+canvas{width:100%;border-radius:8px;background:#000;border:1px solid var(--ln);touch-action:none}pre{white-space:pre-wrap;font-size:12.5px;color:var(--mut);margin:6px 0 0}
+.ok{color:#3ddc84}.no{color:#ff5b61}input[type=file]{display:none}input[type=range]{width:100%;accent-color:var(--ac)}b{font-weight:700}.opt{border-top:1px solid var(--ln);margin-top:10px;padding-top:8px}.opt label{display:block;font-weight:600}input[type=checkbox]{accent-color:var(--ac);width:18px;height:18px;vertical-align:-3px;margin-right:6px}[hidden]{display:none!important}
+html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes spin{to{transform:rotate(360deg)}}
+#t1:not([hidden]),#t2:not([hidden]),#t3:not([hidden]){animation:fadein .24s ease}.card:not([hidden]){animation:fadein .28s ease}
+button,label.b{transition:background .15s,transform .1s,box-shadow .15s,opacity .15s}button:hover:not(:disabled),label.b:hover{box-shadow:0 4px 14px rgba(215,25,32,.28)}button:active:not(:disabled),label.b:active{transform:scale(.97)}
+.tabs{position:sticky;top:0;z-index:30;background:var(--bg);box-shadow:0 8px 12px -10px #000}.tabs button{transition:background .2s,color .2s}
+input[type=range]{height:30px;cursor:pointer}input[type=range]::-webkit-slider-thumb{transition:transform .12s}input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+:focus-visible{outline:2px solid #ff5b61;outline-offset:2px}canvas{touch-action:pan-y;transition:border-color .2s}canvas:hover{border-color:var(--ac)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--ln);border-top-color:var(--ac);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+.ti{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;margin-left:6px;border-radius:50%;border:1.5px solid var(--ac);color:var(--ac);font:700 11px/1 Georgia,serif;font-style:italic;cursor:help;vertical-align:middle;user-select:none;transition:background .15s,color .15s}.ti:hover,.ti:focus{background:var(--ac);color:#fff;outline:none}
+#tip{position:fixed;max-width:270px;background:#1d1d21;color:#f3f3f4;border:1px solid var(--ac);border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.45;z-index:300;opacity:0;pointer-events:none;transition:opacity .15s;box-shadow:0 8px 24px rgba(0,0,0,.5)}#tip.on{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.74);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;animation:fadein .18s ease}
+.mbox{background:var(--card);border:1px solid var(--ln);border-top:3px solid var(--ac);border-radius:12px;max-width:560px;max-height:90vh;overflow:auto;padding:20px}.mbox h3{margin:0 0 10px;font-size:18px}.mbox p{margin:0 0 12px;color:#d6d6da;line-height:1.55}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ac);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:400}#toast.on{opacity:1;transform:translateX(-50%)}
+.ft{margin:32px 0 6px;padding:14px 0 6px;border-top:1px solid var(--ln);color:var(--mut);font-size:12px;text-align:center;letter-spacing:.2px}.ft a{color:var(--mut);text-decoration:underline;text-underline-offset:3px;cursor:pointer;transition:color .15s}.ft a:hover{color:var(--ac)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+select{background:#141416;color:inherit;border:1px solid #444;border-radius:8px;padding:8px;max-width:100%}
+@media (min-width:1000px){body{max-width:1320px;padding:24px}h1{font-size:28px}
+#t1{display:grid;grid-template-columns:minmax(380px,.75fr) 1.5fr;gap:18px;align-items:start}#t1 .card{margin:0 0 16px}
+#t2{display:grid;grid-template-columns:minmax(340px,.8fr) 1.3fr;gap:18px;align-items:start}#t2 .card{margin:0 0 16px}
+#t3{display:grid;grid-template-columns:minmax(340px,.7fr) 1.6fr;gap:18px;align-items:start}#t3 .card{margin:0 0 16px}
+#mb2{display:grid;grid-template-columns:1.25fr 1fr;gap:6px 22px;align-items:start}#mb2>*{grid-column:2}#mb2>*:first-child{grid-column:1;grid-row:1/span 14}
+canvas{max-height:560px}.tabs{max-width:760px}}</style></head><body>
+<div class="hd"><h1>2K14 <span>Hair Transfer Studio</span></h1><div class="sub">Transfer a hairstyle onto any head model, or between head textures. Fully offline. <span style="opacity:.7">Version 1.0</span></div></div>
+<div class="tabs"><button id="tb1" class="on">3D Model Hair Swap</button><button id="tb2">UV Map Face Copy</button><button id="tb3">Manual Fit</button></div><div id="t1"><div class="colL"><div class="card"><label class="b">1. Head model (.n2km)<input type="file" id="h"></label> <span id="hn"></span><button class="g" id="hfg" hidden style="padding:4px 10px">Forget</button><br><label class="b">2. Hair model (.n2km)<input type="file" id="f"></label> <span id="fn"></span><div class="opt"><label><input type="checkbox" id="kb">Include facial hair (optional): keep it and refit it to the new face</label><div style="color:var(--mut);font-size:13px;font-weight:400">Off by default: facial hair in the hair file is hidden.</div></div><div style="color:var(--mut);font-size:13px">Head model = the finished, aligned file you want to keep. Hair = the file whose hairstyle you want. Output imports into the hair file's .iff.</div></div>
+<div class="card" id="res" hidden><b id="st"></b><pre id="log"></pre><details id="insp" style="margin-top:8px" hidden><summary>Mesh Inspector: every mesh and what the tool did with it</summary><div id="inspb" style="font-size:12.5px;overflow-x:auto"></div></details>
+<div style="margin-top:8px"><button id="d1">Download fitted</button><button class="g" id="d2">Download swap-only</button><button class="g" id="d3">Download examiner-refined</button><button class="g" id="cpr">Copy report</button></div>
+<div style="color:var(--mut);font-size:13px">Downloads come as a .zip. Unzip it, then import the .N2KM into the <b>hair file's</b> .iff. Not tested in game.</div><div id="vfy" style="font-size:13px;margin-top:6px"></div></div>
+</div><div class="colR"><div class="card" id="cdc" hidden><b>Smart Fit candidates</b><div style="color:var(--mut);font-size:13px">Each candidate is measured for hair-to-skin spacing near the face and for how much the hairstyle's shape changed. The thresholds are my own and not yet confirmed in game, so use the previews and your eyes too.</div><div id="cd"></div></div><div class="card" id="pv" hidden><b>Preview</b> (load the hair and base face UV maps to see them textured; the Before view never gets the face map)<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>Before (hair file)<canvas id="c0" width="360" height="360"></canvas></div><div><span id="l1">Fitted</span><canvas id="c1" width="360" height="360"></canvas></div><div><span id="l2">Swap-only</span><canvas id="c2" width="360" height="360"></canvas></div><div><span id="l3">Examiner-refined</span><canvas id="c3" width="360" height="360"></canvas></div></div>
+<div style="margin:6px 0"><label class="b">Load hair UV map<input type="file" id="tx"></label><span id="tn"></span><br><label class="b">Load base face UV map<input type="file" id="fx"></label><span id="fxn"></span><div id="ts" style="color:var(--mut);font-size:13px"></div></div><input type="range" id="yaw" min="-180" max="180" value="0"><div style="color:var(--mut);font-size:13px">Slide to rotate. 0 = front.</div></div></div></div>
+<div id="t2" hidden><div class="card"><b>UV Map Face Copy</b><div style="color:var(--mut);font-size:13px">Both textures must use the same 2K14 head UV layout. Transfers the hair region of one head UV map onto another. The target's facial features, tattoos and layout are preserved exactly; only the area above the hairline is replaced, including the dark hair backdrop. Facial hair below the hairline is never transferred.</div><label class="b">Source UV map (hair donor)<input type="file" id="hs"></label><span id="hsn"></span><br><label class="b">Target UV map (retained)<input type="file" id="ht"></label><span id="htn"></span></div><div class="card"><canvas id="rc" width="360" height="360"></canvas><div style="margin:6px 0"><button class="g" id="v0">Result</button><button class="g" id="v1">Hair layer</button><button class="g" id="v2">Target</button></div>Hairline position<input type="range" id="s1" min="0" max="60" value="22">Temple drop<input type="range" id="s2" min="0" max="70" value="30">Curve profile<input type="range" id="s3" min="5" max="40" value="20">Edge feathering<input type="range" id="s4" min="0" max="12" value="3"><div class="opt"><label><input type="checkbox" id="bx">Include facial hair (optional)</label><div id="bp" hidden>Area centre X<input type="range" id="b1" min="0" max="100" value="50">Area centre Y<input type="range" id="b2" min="0" max="100" value="62">Area width<input type="range" id="b3" min="5" max="50" value="24">Area height<input type="range" id="b4" min="5" max="50" value="20">Edge feathering<input type="range" id="b5" min="1" max="50" value="25"><div style="color:var(--mut);font-size:13px">Copies the source's beard/mustache area as a soft oval and places it at the same position on the target. Move and size the oval over the facial hair.</div></div></div><div style="margin-top:8px"><button id="dp">Export PNG</button><button class="g" id="dd">Export DDS (uncompressed, zipped)</button></div><div style="color:var(--mut);font-size:13px">Adjust the hairline so it follows the target's natural hairline. Verify the result in game before relying on it.</div></div></div>
+<div id="t3" hidden><div class="card"><b>Manual Fit</b><div style="color:var(--mut);font-size:13px">Fine-tune the hair yourself. It starts from the tool's own fit, so you only adjust what looks wrong. Run a conversion on the first tab before using this.</div><div id="mmsg" style="color:#ff5b61"></div>
+<div id="mbody"><div style="margin-top:8px">Start from: <button class="g" id="m0">Fitted</button><button class="g" id="m1">Refined</button><button class="g" id="m2">Swap-only</button></div></div></div>
+<div class="card" id="mb2"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>Starting fit<canvas id="mA" width="360" height="360"></canvas></div><div>Your manual fit<canvas id="mB" width="360" height="360"></canvas></div></div>
+<input type="range" id="myaw" min="-180" max="180" value="0"><div style="color:var(--mut);font-size:13px">Rotate the view. 0 = front. Textures show here too.</div><div><label class="b">Load hair UV map<input type="file" id="mtx"></label><span id="mtn"></span><br><label class="b">Load base face UV map<input type="file" id="mfx"></label><span id="mfxn"></span></div>
+<div class="opt"><label><input type="checkbox" id="msym">Left/right symmetry (keeps the hair centred: locks sideways move, turn and sideways tilt)</label></div>
+<div class="opt">Anchor: keeps this part of the hair still while you adjust the rest<br><select id="man"><option value="none">None</option><option value="front">Hairline (front)</option><option value="back">Back</option><option value="top">Top</option><option value="left">Left side</option><option value="right">Right side</option></select> <span style="color:var(--mut);font-size:13px">Anchored area size</span><input type="range" id="mar" min="10" max="90" value="40"></div>
+<div class="opt">View: <button class="g" data-vw="0">Front</button><button class="g" data-vw="90">Side</button><button class="g" data-vw="180">Rear</button><button class="g" data-vw="top">Top</button><br><label style="display:inline"><input type="checkbox" id="mwf">Wireframe</label> <label style="display:inline"><input type="checkbox" id="vf" checked>Face</label> <label style="display:inline"><input type="checkbox" id="vh" checked>Hair</label> <label style="display:inline"><input type="checkbox" id="vo" checked>Other parts</label> <label style="display:inline"><input type="checkbox" id="mgh">Ghost: original hair (blue)</label></div>
+<div id="msl" style="margin-top:8px"></div><div style="margin-top:8px"><button class="g" id="mun">Undo</button><button class="g" id="mre">Redo</button><button id="mck">Check fit</button><button class="g" id="mrs">Reset</button><button id="mdl">Export manual fit</button></div><pre id="mr"></pre></div></div>
+<footer class="ft"><span>Created by Ali Mcdt &middot; &copy; 2026</span> &middot; <a id="abt" tabindex="0">About</a></footer>
+<div class="modal" id="ntc" hidden role="dialog" aria-modal="true"><div class="mbox"><h3>Community Sharing &amp; Permission Notice</h3><p>Before exporting, please be aware that any files modified using this tool may contain head or hair models created by other cyberface (CF) creators. Please do not publicly distribute or share your edited files without first obtaining permission from the original creator. Some creators may not allow redistribution or modification of their work. By using this tool, you acknowledge that the tool's creator (Ali Mc) does not endorse or take responsibility for unauthorized sharing or distribution of third-party assets.</p><button id="ntcok">I understand, continue export</button><button class="g" id="ntcno">Cancel</button></div></div>
+<div class="modal" id="abm" hidden role="dialog" aria-modal="true"><div class="mbox"><h3>About 2K14 Hair Transfer Studio</h3><p><b>Created by Ali Mcdt.</b> Version 1.0.</p><p>A free, offline, fan-made tool for moving hairstyles between NBA 2K14 head models. Everything runs on your own device and no files are uploaded anywhere.</p><p>Created and maintained by Ali Mcdt, with thanks to the community testers and the cyberface creators whose work this tool helps people use. Please respect their permissions when sharing edited files.</p><p style="color:var(--mut);font-size:13px">Not affiliated with 2K or the NBA.</p><button id="abclose">Close</button></div></div>
+<div id="toast" role="status"></div>
+<script>
+function parseN2KM(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);
+ if(u8[0]!=50||u8[1]!=75||u8[2]!=77||u8[3]!=0)throw Error('Not an N2KM file (header must be 2KM)');
+ const n=dv.getUint32(4,true);if(dv.getUint32(8,true)!=20)throw Error('Unexpected vertex size');
+ let o=12;const ms=[];
+ for(let i=0;i<n;i++){const name=u8.slice(o,o+8);o+=8;const vc=dv.getUint32(o,true);o+=4;
+  const v=new Float32Array(vc*5);for(let k=0;k<vc*5;k++)v[k]=dv.getFloat32(o+k*4,true);o+=vc*20;
+  const fc=dv.getUint32(o,true);o+=4;const f=new Uint16Array(fc*3);for(let k=0;k<fc*3;k++)f[k]=dv.getUint16(o+k*2,true);o+=fc*6;
+  ms.push({name,v,f});}
+ if(o!=buf.byteLength)throw Error('Extra bytes at end of file');return ms;}
+function writeN2KM(ms){let sz=12;for(const m of ms)sz+=8+4+m.v.length*4+4+m.f.length*2;
+ const b=new ArrayBuffer(sz),dv=new DataView(b),u8=new Uint8Array(b);u8.set([50,75,77,0]);
+ dv.setUint32(4,ms.length,true);dv.setUint32(8,20,true);let o=12;
+ for(const m of ms){u8.set(m.name,o);o+=8;dv.setUint32(o,m.v.length/5,true);o+=4;
+  for(let k=0;k<m.v.length;k++)dv.setFloat32(o+k*4,m.v[k],true);o+=m.v.length*4;
+  dv.setUint32(o,m.f.length/3,true);o+=4;for(let k=0;k<m.f.length;k++)dv.setUint16(o+k*2,m.f[k],true);o+=m.f.length*2;}
+ return b;}
+const cloneM=ms=>ms.map(m=>({name:m.name.slice(),v:m.v.slice(),f:m.f.slice()}));
+// inverse-distance-weighted displacement from the 10 nearest old-face vertices, weight 1/(d+0.5)^2
+function idw(oldV,D,v,idx,k=10){const n=oldV.length/5;
+ for(const i of idx){const px=v[i*5],py=v[i*5+1],pz=v[i*5+2];
+  const bd=new Array(k).fill(1e30),bi=new Array(k).fill(0);
+  for(let j=0;j<n;j++){const dx=oldV[j*5]-px,dy=oldV[j*5+1]-py,dz=oldV[j*5+2]-pz,d=dx*dx+dy*dy+dz*dz;
+   if(d<bd[k-1]){let q=k-1;while(q>0&&bd[q-1]>d){bd[q]=bd[q-1];bi[q]=bi[q-1];q--}bd[q]=d;bi[q]=j;}}
+  let sw=0,sx=0,sy=0,sz=0;for(let q=0;q<k;q++){const w=1/Math.pow(Math.sqrt(bd[q])+0.5,2),j=bi[q];sw+=w;sx+=w*D[j*3];sy+=w*D[j*3+1];sz+=w*D[j*3+2];}
+  v[i*5]+=sx/sw;v[i*5+1]+=sy/sw;v[i*5+2]+=sz/sw;}}
+function components(f,n){const p=Array.from({length:n},(_,i)=>i);const fd=x=>{while(p[x]!=x){p[x]=p[p[x]];x=p[x]}return x};
+ for(let t=0;t<f.length;t+=3){p[fd(f[t])]=fd(f[t+1]);p[fd(f[t+1])]=fd(f[t+2]);}
+ return Array.from({length:n},(_,i)=>fd(i));}
+const DIRS=[[.577,.6,.55],[-.4,.7,-.59],[.1,-.5,.86]].map(d=>{const l=Math.hypot(...d);return d.map(x=>x/l)});
+// number of hair vertices inside the skull: ray-crossing parity, majority of 3 directions
+function skullCount(hv,skip,fv,ff){const nt=ff.length/3,T=new Float64Array(nt*9);
+ for(let t=0;t<nt;t++)for(let c=0;c<3;c++)for(let a=0;a<3;a++)T[t*9+c*3+a]=fv[ff[t*3+c]*5+a];
+ let cnt=0;for(let i=0;i<hv.length/5;i++){if(skip[i])continue;const p=[hv[i*5],hv[i*5+1],hv[i*5+2]];let votes=0;
+  for(const d of DIRS){let c=0;for(let t=0;t<nt;t++){const o=t*9,e1=[T[o+3]-T[o],T[o+4]-T[o+1],T[o+5]-T[o+2]],e2=[T[o+6]-T[o],T[o+7]-T[o+1],T[o+8]-T[o+2]];
+   const px=d[1]*e2[2]-d[2]*e2[1],py=d[2]*e2[0]-d[0]*e2[2],pz=d[0]*e2[1]-d[1]*e2[0],det=e1[0]*px+e1[1]*py+e1[2]*pz;if(Math.abs(det)<1e-9)continue;
+   const iv=1/det,tx=p[0]-T[o],ty=p[1]-T[o+1],tz=p[2]-T[o+2],u=(tx*px+ty*py+tz*pz)*iv;if(u<0||u>1)continue;
+   const qx=ty*e1[2]-tz*e1[1],qy=tz*e1[0]-tx*e1[2],qz=tx*e1[1]-ty*e1[0],v=(qx*d[0]+qy*d[1]+qz*d[2])*iv;if(v<0||u+v>1)continue;
+   if((qx*e2[0]+qy*e2[1]+qz*e2[2])*iv>1e-6)c++;}
+   votes+=c&1;}
+  if(votes>=2)cnt++;}return cnt;}
+function validate(ms,ref){const L=[];let ok=true;const bad=(s)=>{ok=false;L.push('FAIL: '+s)};
+ if(ms.length!=ref.length)bad('mesh count');
+ ms.forEach((m,i)=>{const n=m.v.length/5;if(ref[i]&&n!=ref[i].v.length/5)bad('vertex count mesh '+i);
+  const seen=new Set();let dup=0,deg=0,oor=0;
+  for(let t=0;t<m.f.length;t+=3){const a=m.f[t],b=m.f[t+1],c=m.f[t+2];if(a>=n||b>=n||c>=n)oor++;if(a==b||b==c||a==c)deg++;
+   const k=[a,b,c].sort((x,y)=>x-y).join(',');if(seen.has(k))dup++;seen.add(k);}
+  for(let k=0;k<m.v.length;k+=5)for(let a=0;a<3;a++)if(Math.abs(m.v[k+a])>128){bad('position over 128 in mesh '+i);k=m.v.length;break}
+  if(dup)bad('duplicate faces mesh '+i);if(deg)bad('degenerate faces mesh '+i);if(oor)bad('bad indices mesh '+i);});
+ if(ok)L.push('All checks passed: counts identical, no duplicate/degenerate faces, indices in range, positions within ±128.');return{ok,log:L};}
+// MAIN: head = embedded head model (file 1), hair = user's hair file (file 2)
+function vnormals(v,f){const n=v.length/5,N=new Float64Array(n*3);for(let t=0;t<f.length;t+=3){const a=f[t],b=f[t+1],c=f[t+2],ux=v[b*5]-v[a*5],uy=v[b*5+1]-v[a*5+1],uz=v[b*5+2]-v[a*5+2],wx=v[c*5]-v[a*5],wy=v[c*5+1]-v[a*5+1],wz=v[c*5+2]-v[a*5+2],x=uy*wz-uz*wy,y=uz*wx-ux*wz,z=ux*wy-uy*wx;for(const q of[a,b,c]){N[q*3]+=x;N[q*3+1]+=y;N[q*3+2]+=z}}
+ for(let i=0;i<n;i++){const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;N[i*3]/=l;N[i*3+1]/=l;N[i*3+2]/=l}return N}
+// signed standoff of point i of hv from nearest face vertex: [signed distance along face normal, distance, index]
+function stand(hv,i,fv,N){const px=hv[i*5],py=hv[i*5+1],pz=hv[i*5+2],n=fv.length/5;let bj=0,bd=1e30;for(let j=0;j<n;j++){const dx=px-fv[j*5],dy=py-fv[j*5+1],dz=pz-fv[j*5+2],d=dx*dx+dy*dy+dz*dz;if(d<bd){bd=d;bj=j}}
+ return[(px-fv[bj*5])*N[bj*3]+(py-fv[bj*5+1])*N[bj*3+1]+(pz-fv[bj*5+2])*N[bj*3+2],Math.sqrt(bd),bj]}
+function examine(A,B,fitted,swap,H,skip){const f=B[1].f,N0=vnormals(B[1].v,f),N1=vnormals(A[1].v,f),hv=B[H].v,n=hv.length/5,d0=new Float64Array(n),ok=new Uint8Array(n);let nv=0;
+ for(let i=0;i<n;i++){if(skip[i])continue;const s=stand(hv,i,B[1].v,N0);if(s[1]<8){d0[i]=s[0];ok[i]=1;nv++}}
+ const ref=cloneM(fitted);
+ for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){if(!ok[i])continue;const s=stand(ref[H].v,i,A[1].v,N1),dl=Math.max(-3,Math.min(3,d0[i]-s[0]));for(let a=0;a<3;a++)ref[H].v[i*5+a]+=N1[s[2]*3+a]*dl}
+ const err=ms=>{let e=0;for(let i=0;i<n;i++)if(ok[i])e+=Math.abs(stand(ms[H].v,i,A[1].v,N1)[0]-d0[i]);return nv?e/nv:0};
+ const e={swap:err(swap),fit:err(fitted),ref:err(ref)},sk=m=>skullCount(m[H].v,skip,A[1].v,f),b={swap:sk(swap),fit:sk(fitted),ref:sk(ref)};
+ const useRef=e.fit>0.5&&e.ref<e.fit*0.9&&b.ref<=b.fit*1.1+2,rec=useRef?'refined':'fitted',er=useRef?e.ref:e.fit,br=useRef?b.ref:b.fit;
+ return{ref,e,b,nv,rec,er,br,d0,ok,N1}}
+function solve4(A,B){const M=A.map((r,i)=>[...r,...B[i]]);for(let i=0;i<4;i++){let p=i;for(let r=i+1;r<4;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];const d=M[i][i]||1e-12;for(let c=i;c<7;c++)M[i][c]/=d;for(let r=0;r<4;r++)if(r!=i){const f=M[r][i];for(let c=i;c<7;c++)M[r][c]-=f*M[i][c]}}return M.map(r=>r.slice(4))}
+function affineFor(fo,fn){const n=fo.length/5,A=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]],B=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<n;i++){const x=[fo[i*5],fo[i*5+1],fo[i*5+2],1];for(let a=0;a<4;a++){for(let b=0;b<4;b++)A[a][b]+=x[a]*x[b];for(let c=0;c<3;c++)B[a][c]+=x[a]*fn[i*5+c]}}return solve4(A,B)}
+const applyA=(M,x,y,z)=>[0,1,2].map(c=>x*M[0][c]+y*M[1][c]+z*M[2][c]+M[3][c]);
+// Smart Fit: builds extra candidates and measures each. Spacing error = change of hair-to-skin distance near the face; shape = average edge stretch of the hair.
+function smart(A,B,H,skip,fitted,swap,ex,log){const oldV=B[1].v,newV=A[1].v,nf=oldV.length/5,hv=B[H].v,n=hv.length/5,all=[...Array(n).keys()],M=affineFor(oldV,newV),res=new Float64Array(nf*3);
+ for(let j=0;j<nf;j++){const p=applyA(M,oldV[j*5],oldV[j*5+1],oldV[j*5+2]);for(let a=0;a<3;a++)res[j*3+a]=newV[j*5+a]-p[a]}
+ const N0=vnormals(oldV,B[1].f),tmp=hv.slice();idw(oldV,res,tmp,all);
+ const mkc=(hybrid)=>{const o=cloneM(swap),v=o[H].v;for(let i=0;i<n;i++){if(skip[i]){v[i*5]=0;v[i*5+1]=30;v[i*5+2]=6;continue}const p=applyA(M,hv[i*5],hv[i*5+1],hv[i*5+2]);let w=0;if(hybrid){const d=stand(hv,i,oldV,N0)[1];w=Math.max(0,Math.min(1,1-(d-2)/8))}
+  for(let a=0;a<3;a++)v[i*5+a]=p[a]+w*(tmp[i*5+a]-hv[i*5+a])}return o};
+ const edges=[],f=B[H].f,seen=new Set();for(let t=0;t<f.length;t+=3)for(const[a,b]of[[f[t],f[t+1]],[f[t+1],f[t+2]],[f[t+2],f[t]]]){const k=a<b?a*65536+b:b*65536+a;if(!seen.has(k)){seen.add(k);edges.push([a,b])}}
+ const len=(v,a,b)=>Math.hypot(v[a*5]-v[b*5],v[a*5+1]-v[b*5+1],v[a*5+2]-v[b*5+2]);
+ const measure=ms=>{const v=ms[H].v;let g=0,k=0,sunk=0,fl=0;for(let i=0;i<n;i++)if(ex.ok[i]){const dd=stand(v,i,newV,ex.N1)[0]-ex.d0[i];g+=Math.abs(dd);k++;if(dd<-0.5)sunk++;if(dd>1)fl++}
+  let sh=0,e=0;for(const[a,b]of edges){if(skip[a]||skip[b])continue;const l0=len(hv,a,b);if(l0<1e-6)continue;sh+=Math.abs(len(v,a,b)/l0-1);e++}
+  let bad=false;for(let i=0;i<v.length;i++)if(!isFinite(v[i])||(i%5<3&&Math.abs(v[i])>128))bad=true;
+  const vl=validate(ms,B);return{gap:k?g/k:0,shape:e?100*sh/e:0,sunk,fl,near:k,struct:vl.ok&&!bad}};
+ const defs=[['fitted','Fitted (current method)',fitted],['refined','Examiner-refined',ex.ref],['affine','Whole-head fit (shape-safe)',mkc(false)],['hybrid','Hybrid (whole-head + local)',mkc(true)]];
+ const cands=defs.map(([id,name,ms])=>{const m=measure(ms),pass=m.struct&&m.gap<=0.5&&m.shape<=15&&m.sunk<=0.05*Math.max(1,m.near);return{id,name,ms,m,verdict:!m.struct?'FAIL':pass?'PASS':'REVIEW'}});
+ let rec=0;if(cands[0].verdict!='PASS'){const el=cands.map((c,k)=>[c,k]).filter(([c])=>c.verdict!='FAIL'&&c.m.shape<=40&&c.id!='affine');const ps=el.filter(([c])=>c.verdict=='PASS');const pick=ps.length?ps.sort((a,b)=>a[0].m.shape-b[0].m.shape)[0]:el.sort((a,b)=>(a[0].m.gap+a[0].m.shape/20)-(b[0].m.gap+b[0].m.shape/20))[0];if(pick)rec=pick[1]}
+ log.push('--- SMART FIT (spacing error in units, shape change in %, thresholds 0.5 / 15%) ---');cands.forEach(c=>log.push(c.name+': spacing '+c.m.gap.toFixed(2)+' | shape '+c.m.shape.toFixed(1)+'% | sunk '+c.m.sunk+' | floating '+c.m.fl+' | '+c.verdict));
+ log.push('SMART FIT SUGGESTION: '+cands[rec].name+(rec?' (fitted is outside the tolerances or a candidate keeps the shape better; your fitted file is still available)':' (the current method is within tolerances)'));
+ return{cands,rec}}
+function sizeOf(v){const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let k=0;k<v.length;k+=5){if(v[k]==0&&v[k+1]==30&&v[k+2]==6)continue;for(let a=0;a<3;a++){mn[a]=Math.min(mn[a],v[k+a]);mx[a]=Math.max(mx[a],v[k+a])}}return mx.map((x,a)=>x-mn[a])}
+function inspect(A,B,H,fitted){const cp=i=>i<12&&i<A.length&&A[i].v.length==B[i].v.length;
+ return B.map((m,i)=>{const o=fitted[i].v,n=o.length/5;let hid=0;for(let k=0;k<n;k++)if(o[k*5]==0&&o[k*5+1]==30&&o[k*5+2]==6)hid++;
+  let pair='';for(let j=0;j<B.length;j++){if(j==i||j==H||j==1||B[j].v.length!=B[i].v.length)continue;const c=q=>{let s=[0,0,0];for(let k=0;k<q.length;k+=5)for(let a=0;a<3;a++)s[a]+=q[k+a];return s.map(x=>x/(q.length/5))},ci=c(B[i].v),cj=c(B[j].v);if(i!=H&&i!=1&&Math.abs(ci[0]+cj[0])<2&&Math.abs(ci[1]-cj[1])<2&&Math.abs(ci[2]-cj[2])<2&&Math.abs(ci[0])>1){pair='mirrors #'+j;break}}
+  return{i,role:i==1?'Main face':i==H?'Hair':(pair?'Paired part ('+pair+')':'Part'),act:i==H?'Hair fitted to the new face':(i==1||cp(i))?'Copied from head model':'Fitted by displacement (vertex count differs)',v:n,f:m.f.length/3,size:sizeOf(o).map(x=>x.toFixed(1)).join(' x '),hid}})}
+function reportExtras(A,B,H,fitted,skip,log){log.push('--- EXAMINATION REPORT ---');
+ const sa=sizeOf(A[1].v),sb=sizeOf(B[1].v),d=sa.map((x,a)=>100*(x/sb[a]-1)),mx=Math.max(...d.map(Math.abs));
+ log.push('Head compatibility: head model vs the hair file\'s own head, width '+d[0].toFixed(1)+'%, height '+d[1].toFixed(1)+'%, depth '+d[2].toFixed(1)+'%. '+(mx>15?'REVIEW: the heads differ a lot in size, so the hair may need a manual touch.':'OK: similar head size.'));
+ const cx=(v)=>{let s=0,k=0;for(let i=0;i<v.length/5;i++){if(skip[i]||(v[i*5]==0&&v[i*5+1]==30&&v[i*5+2]==6))continue;s+=v[i*5];k++}return k?s/k:0},m0=cx(B[H].v),m1=cx(fitted[H].v);
+ log.push('Left/right balance: the hair centre sits at x='+m0.toFixed(2)+' originally and x='+m1.toFixed(2)+' after the fit (0 is the middle of the head). '+(Math.abs(m1)>1.5?'REVIEW: the hair is off-centre.':'OK: centred.'));
+ const v=validate(fitted,B);log.push('Geometry integrity: '+(v.ok?'PASS':'FAIL')+'.')}
+// Export check: write the file, read it back, and confirm nothing structural or UV changed
+function verifyExport(ms,B,A,H){try{const buf=writeN2KM(ms),re=parseN2KM(buf);if(re.length!=B.length)return{ok:false,msg:'mesh count changed'};
+ const again=writeN2KM(re);if(again.byteLength!=buf.byteLength||Buffer_cmp(new Uint8Array(again),new Uint8Array(buf)))return{ok:false,msg:'file does not re-save identically'};
+ for(let i=0;i<B.length;i++){if(re[i].v.length!=B[i].v.length)return{ok:false,msg:'vertex count changed in mesh '+i};
+  if(re[i].f.length!=B[i].f.length||re[i].f.some((x,k)=>x!=B[i].f[k]))return{ok:false,msg:'triangles changed in mesh '+i};
+  const src=(A&&i!=H&&i<12&&i<A.length&&A[i].v.length==B[i].v.length)?A[i]:B[i];for(let k=0;k<re[i].v.length;k+=5){if(Math.abs(re[i].v[k+3]-src.v[k+3])>0.001||Math.abs(re[i].v[k+4]-src.v[k+4])>0.001)return{ok:false,msg:'UVs changed in mesh '+i};
+   for(let a=0;a<3;a++){const x=re[i].v[k+a];if(!isFinite(x)||Math.abs(x)>128)return{ok:false,msg:'position out of range in mesh '+i}}}}
+ return{ok:true,msg:'Export verified: the file re-reads cleanly, mesh and vertex counts match, triangles are the hair file\'s own, and UVs match their source (head model parts or the hair file).'}}catch(e){return{ok:false,msg:'could not re-read the file ('+e.message+')'}}}
+function Buffer_cmp(a,b){for(let i=0;i<a.length;i++)if(a[i]!=b[i])return true;return false}
+function hairSwap(headBuf,hairBuf){const A=parseN2KM(headBuf),B=parseN2KM(hairBuf),log=[];
+ if(B.length<3)throw Error('Hair file has too few meshes');
+ let H=2;for(let i=2;i<B.length;i++)if(B[i].v.length>B[H].v.length)H=i;
+ log.push('Hair file: '+B.length+' meshes; hair mesh = #'+H+' ('+B[H].v.length/5+' vertices)');
+ if(A[1].v.length!=B[1].v.length)throw Error('Main face mesh differs in vertex count ('+A[1].v.length/5+' vs '+B[1].v.length/5+'); cannot fit automatically.');
+ let uvd=0;for(let k=0;k<A[1].v.length;k+=5)uvd=Math.max(uvd,Math.abs(A[1].v[k+3]-B[1].v[k+3]),Math.abs(A[1].v[k+4]-B[1].v[k+4]));
+ if(uvd>0.001)log.push('WARNING: face UVs differ (max '+uvd.toFixed(4)+'): vertex order may not match, check the result.');
+ else log.push('Face vertex order matches (UVs identical).');
+ const nf=A[1].v.length/5,D=new Float64Array(nf*3),oldV=B[1].v;
+ for(let j=0;j<nf;j++)for(let a=0;a<3;a++)D[j*3+a]=A[1].v[j*5+a]-oldV[j*5+a];
+ const mk=fit=>{const o=cloneM(B);
+  for(let i=0;i<B.length;i++){if(i==H)continue;
+   if(i<12&&i<A.length&&A[i].v.length==B[i].v.length){o[i].v=A[i].v.slice();}
+   else if(i!=1){idw(oldV,D,o[i].v,[...Array(o[i].v.length/5).keys()]);}}
+  if(fit)idw(oldV,D,o[H].v,[...Array(o[H].v.length/5).keys()]);return o;};
+ for(let i=0;i<B.length;i++)if(i!=H&&i!=1&&!(i<12&&i<A.length&&A[i].v.length==B[i].v.length))log.push('Mesh '+i+': vertex count differs ('+B[i].v.length/5+' vs '+(A[i]?A[i].v.length/5:'none')+'), fitted by displacement instead of copied.');
+ const fitted=mk(true),swap=mk(false);
+ // facial hair
+ const hv=B[H].v,lab=components(B[H].f,hv.length/5),g={};
+ lab.forEach((l,i)=>(g[l]=g[l]||[]).push(i));const skip=new Uint8Array(hv.length/5);let nc=0,nv=0;
+ for(const l in g){let cy=0,cz=0;for(const i of g[l]){cy+=hv[i*5+1];cz+=hv[i*5+2]}cy/=g[l].length;cz/=g[l].length;
+  if(!(typeof KEEPB!='undefined'&&KEEPB)&&cy<25&&cz>14){nc++;nv+=g[l].length;for(const i of g[l]){skip[i]=1;for(const o of [fitted,swap]){o[H].v[i*5]=0;o[H].v[i*5+1]=30;o[H].v[i*5+2]=6}}
+   log.push('Facial hair removed: '+g[l].length+' vertices at y='+cy.toFixed(1)+', z='+cz.toFixed(1));}}
+ if(typeof KEEPB!='undefined'&&KEEPB)log.push('Facial hair option ON: facial hair kept and refitted with the rest of the hair.');log.push(typeof KEEPB!='undefined'&&KEEPB?'Facial hair is part of the fitted hair mesh.':nc?('Facial hair total: '+nc+' components, '+nv+' vertices hidden inside the skull.'):'No facial hair found in the hair mesh.');
+ const s0=skullCount(B[H].v,skip,B[1].v,B[1].f),s1=skullCount(swap[H].v,skip,A[1].v,B[1].f),s2=skullCount(fitted[H].v,skip,A[1].v,B[1].f);
+ log.push('Hair vertices inside skull: original '+s0+' | swap-only '+s1+' | fitted '+s2+' (fitted should be near original)');
+ const ex=examine(A,B,fitted,swap,H,skip),s0b=s0;
+ log.push('--- EXAMINER ---');
+ log.push('Hair-to-skin gap check on '+ex.nv+' hair points near the face (average error vs the original fit, in model units, lower is better): swap-only '+ex.e.swap.toFixed(2)+' | fitted '+ex.e.fit.toFixed(2)+' | refined '+ex.e.ref.toFixed(2));
+ log.push('Buried in skull: original '+s0b+' | swap-only '+ex.b.swap+' | fitted '+ex.b.fit+' | refined '+ex.b.ref);
+ const far=[];for(let i=0;i<B.length;i++){if(i==H||i==1||!(i<12&&i<A.length&&A[i].v.length==B[i].v.length))continue;let d=0;for(let a=0;a<3;a++){let x=0,y=0;const m=A[i].v.length/5;for(let k=0;k<m;k++){x+=A[i].v[k*5+a];y+=B[i].v[k*5+a]}d+=Math.pow((x-y)/m,2)}if(Math.sqrt(d)>8)far.push(i+' ('+Math.sqrt(d).toFixed(0)+')')}
+ log.push(far.length?'Part check: pieces whose position differs a lot from the hair file\'s own version (often hidden or hair-specific pieces, please look at them in the preview): mesh '+far.join(', '):'Part check: every replaced piece sits close to the hair file\'s own slot.');
+ const good=ex.er<=1&&ex.br<=s0b*1.15+5;
+ log.push('VERDICT: '+(good?'PASS':'REVIEW')+'. '+(good?'Hair keeps about the same distance from the skin as the original.':'Hair distance from the skin is off by more than expected; check the preview and report what you see in game.'));
+ const sm=smart(A,B,H,skip,fitted,swap,ex,log),insp=inspect(A,B,H,fitted);reportExtras(A,B,H,fitted,skip,log);return{head:A,insp,cands:sm.cands,before:B,fitted,swap,refined:ex.ref,fv:A[1].v,ff:B[1].f,skip,d0:ex.d0,ok:ex.ok,N1:ex.N1,s0:s0b,nvp:ex.nv,rec:sm.cands[sm.rec].ms,recName:sm.cands[sm.rec].id,good,log,H,vf:validate(fitted,B),vs:validate(swap,B),vr:validate(ex.ref,B)};}
+if(typeof module!='undefined')module.exports={parseN2KM,writeN2KM,hairSwap};
+
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=u=>{let c=~0;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return~c>>>0};
+function zip(files){const parts=[],cd=[];let off=0;const enc=new TextEncoder();
+ for(const[n,buf]of files){const d=new Uint8Array(buf),nm=enc.encode(n),c=crc(d);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+  parts.push(h.buffer,nm,d);
+  const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,nm.length,true);e.setUint32(42,off,true);
+  cd.push(e.buffer,nm);off+=30+nm.length+d.length;}
+ const cs=cd.reduce((a,x)=>a+x.byteLength,0),z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+ return new Blob([...parts,...cd,z.buffer],{type:'application/zip'});}
+let R=null,base='hair';
+let VP=0,VY=5,WIRE=false,GH=false,VIS={f:1,h:1,o:1};
+function draw(cv,ms,H,yaw){const g=cv.getContext('2d'),S=cv.width;if(!GH)g.clearRect(0,0,S,S);const c=Math.cos(yaw),s=Math.sin(yaw),T=[],cp=Math.cos(VP),sp=Math.sin(VP);
+ ms.forEach((m,mi)=>{if((mi==1&&!VIS.f)||(mi==H&&!VIS.h)||(mi!=1&&mi!=H&&!VIS.o))return;const n=m.v.length/5,P=[];for(let i=0;i<n;i++){const x=m.v[i*5],y=m.v[i*5+1],z=m.v[i*5+2];{const x2=x*c-z*s,z2=x*s+z*c;P.push([x2,y*cp-z2*sp,y*sp+z2*cp])}}
+  for(let t=0;t<m.f.length;t+=3){const a=P[m.f[t]],b=P[m.f[t+1]],d=P[m.f[t+2]];if(!a||!b||!d)continue;
+   const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;
+   const q=[m.f[t],m.f[t+1],m.f[t+2]].map(j=>[m.v[j*5+3],m.v[j*5+4]]);T.push([(a[2]+b[2]+d[2])/3,a,b,d,Math.abs(nz/l),mi,q]);}});
+ T.sort((p,q)=>p[0]-q[0]);const sc=S/66;
+ for(const[,a,b,d,sh,mi,q]of T){const k=.55+.45*sh;if(!WIRE&&mi==H&&TEX){texTri(g,[a,b,d],q,S,sc);continue}if(!WIRE&&mi==1&&FTEX){texTri(g,[a,b,d],q,S,sc,FTEX);continue}g.fillStyle=mi==H?`rgb(${70*k|0},${52*k|0},${42*k|0})`:mi==1?`rgb(${205*k|0},${150*k|0},${115*k|0})`:`rgb(${150*k|0},${100*k|0},${85*k|0})`;
+  g.beginPath();g.moveTo(S/2+a[0]*sc,S-(a[1]+VY)*sc);g.lineTo(S/2+b[0]*sc,S-(b[1]+VY)*sc);g.lineTo(S/2+d[0]*sc,S-(d[1]+VY)*sc);g.closePath();if(WIRE){g.strokeStyle=GH?'rgba(120,200,255,.5)':mi==H?'#ff6b6b':mi==1?'#cfcfcf':'#6fd0a0';g.lineWidth=.7;g.stroke()}else g.fill();}}
+let TEX=null;
+function texTri(g,P,q,S,sc,TX){TX=TX||TEX;const X=P.map(p=>[S/2+p[0]*sc,S-(p[1]+VY)*sc]),s=q.map(u=>[u[0]*TX.w,(1-u[1])*TX.h]);
+ const det=(s[1][0]-s[0][0])*(s[2][1]-s[0][1])-(s[2][0]-s[0][0])*(s[1][1]-s[0][1]);if(Math.abs(det)<1e-9)return;
+ const f=(i)=>{const a=((X[1][i]-X[0][i])*(s[2][1]-s[0][1])-(X[2][i]-X[0][i])*(s[1][1]-s[0][1]))/det,b=((X[2][i]-X[0][i])*(s[1][0]-s[0][0])-(X[1][i]-X[0][i])*(s[2][0]-s[0][0]))/det;return[a,b,X[0][i]-a*s[0][0]-b*s[0][1]]};
+ const[a,c,e]=f(0),[b,d,h]=f(1);g.save();g.beginPath();g.moveTo(X[0][0],X[0][1]);g.lineTo(X[1][0],X[1][1]);g.lineTo(X[2][0],X[2][1]);g.closePath();g.clip();g.setTransform(a,b,c,d,e,h);g.drawImage(TX.cv,0,0);g.restore();}
+function decodeDXT(dv,h,w,fc){const im=new ImageData(w,h),bs=fc==49?8:16,bw=Math.ceil(w/4),bh=Math.ceil(h/4);
+ const c565=v=>[(v>>11&31)*255/31,(v>>5&63)*255/63,(v&31)*255/31];
+ for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){const o=128+(by*bw+bx)*bs,co=o+(bs==8?0:8),c0=dv.getUint16(co,true),c1=dv.getUint16(co+2,true),a=c565(c0),b=c565(c1),C=[a,b];
+  if(bs==16||c0>c1){C.push(a.map((x,i)=>(2*x+b[i])/3),a.map((x,i)=>(x+2*b[i])/3))}else{C.push(a.map((x,i)=>(x+b[i])/2),[0,0,0])}
+  const ci=dv.getUint32(co+4,true);let al=null;
+  if(fc==51){al=i=>((dv.getUint8(o+(i>>1))>>((i&1)*4))&15)*17}
+  else if(fc==53){const a0=dv.getUint8(o),a1=dv.getUint8(o+1),A=[a0,a1];if(a0>a1)for(let k=1;k<7;k++)A.push(((7-k)*a0+k*a1)/7);else{for(let k=1;k<5;k++)A.push(((5-k)*a0+k*a1)/5);A.push(0,255)}
+   let bits=0n;for(let k=7;k>=2;k--)bits=(bits<<8n)|BigInt(dv.getUint8(o+k));al=i=>A[Number((bits>>BigInt(i*3))&7n)]}
+  for(let py=0;py<4;py++)for(let px=0;px<4;px++){const x=bx*4+px,y=by*4+py;if(x>=w||y>=h)continue;const i=py*4+px,c=C[(ci>>(i*2))&3],p=(y*w+x)*4;
+   im.data[p]=c[0];im.data[p+1]=c[1];im.data[p+2]=c[2];im.data[p+3]=al?al(i):(bs==8&&c0<=c1&&((ci>>(i*2))&3)==3?0:255);}}
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').putImageData(im,0,0);return{cv,w,h,d:im.data};}
+function readDDS(buf){const dv=new DataView(buf);if(buf.byteLength<128||dv.getUint32(0,true)!=0x20534444)throw Error('Not a DDS file');
+ const h=dv.getUint32(12,true),w=dv.getUint32(16,true),pf=dv.getUint32(80,true),bits=dv.getUint32(88,true);
+ if(pf&4){const fc=dv.getUint32(84,true);if(fc==0x31545844)return decodeDXT(dv,h,w,49);if(fc==0x33545844)return decodeDXT(dv,h,w,51);if(fc==0x35545844)return decodeDXT(dv,h,w,53);throw Error('Unsupported DDS compression (only DXT1/DXT3/DXT5 and uncompressed)')}if(bits!=32&&bits!=24)throw Error('Unsupported DDS format ('+bits+' bit)');
+ const M=[92,96,100,104].map(o=>dv.getUint32(o,true)),by=bits/8,cv=document.createElement('canvas');cv.width=w;cv.height=h;const im=new ImageData(w,h);
+ const ex=(p,m)=>{if(!m)return 255;let s=0;while(!((m>>>s)&1))s++;return Math.round(((p&m)>>>s)*255/(m>>>s))};
+ for(let i=0;i<w*h;i++){let p=0;for(let k=by-1;k>=0;k--)p=p*256+dv.getUint8(128+i*by+k);p=p>>>0;
+  im.data[i*4]=ex(p,M[0]);im.data[i*4+1]=ex(p,M[1]);im.data[i*4+2]=ex(p,M[2]);im.data[i*4+3]=M[3]?ex(p,M[3]):255;}
+ cv.getContext('2d').putImageData(im,0,0);return{cv,w,h,d:im.data};}
+function texStats(){if(!TEX||!R)return'';const m=R.fitted[R.H];let n=0,op=0;
+ for(let t=0;t<m.f.length;t+=3){const j=[m.f[t],m.f[t+1],m.f[t+2]];if(m.v[j[0]*5]==0&&m.v[j[0]*5+1]==30&&m.v[j[0]*5+2]==6)continue;
+  const u=(m.v[j[0]*5+3]+m.v[j[1]*5+3]+m.v[j[2]*5+3])/3,v=(m.v[j[0]*5+4]+m.v[j[1]*5+4]+m.v[j[2]*5+4])/3,x=Math.min(TEX.w-1,Math.max(0,Math.floor(u*TEX.w))),y=Math.min(TEX.h-1,Math.max(0,Math.floor((1-v)*TEX.h)));
+  n++;if(TEX.d[(y*TEX.w+x)*4+3]>128)op++;}
+ return op+' of '+n+' visible hair triangles land on opaque texels ('+Math.round(100*op/n)+'%). Close to 100% means the texture belongs to this hair.';}
+const G=id=>document.getElementById(id);G('tx').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{TEX=readDDS(await f.arrayBuffer());G('tn').textContent=' '+f.name+' ('+TEX.w+'x'+TEX.h+')';}catch(err){TEX=null;G('tn').textContent=' '+err.message}G('ts').textContent=texStats();redraw()};
+function redraw(){if(!R)return;const y=document.getElementById('yaw').value*Math.PI/180;{const f=FTEX;FTEX=null;draw(c0,R.before,R.H,y);FTEX=f}draw(c1,R.fitted,R.H,y);draw(c2,R.swap,R.H,y);draw(c3,R.cands[SELC].ms,R.H,y)}
+const $=id=>document.getElementById(id);
+let HF=null,XF=null,KEEPB=false;$('h').onchange=e=>{HF=e.target.files[0];$('hn').textContent=HF?HF.name:'';if(HF)rememberHead(HF);run()};
+$('f').onchange=e=>{XF=e.target.files[0];$('fn').textContent=XF?XF.name:'';run()};
+document.getElementById('kb').onchange=e=>{KEEPB=e.target.checked;run()};
+async function run(){if(!HF||!XF)return;ACK=false;const f=XF;base=f.name.replace(/\.[^.]*$/,'');
+ $('res').hidden=false;$('st').innerHTML='<span class="spin"></span> Working...';$('log').textContent='';
+ await new Promise(r=>setTimeout(r,50));
+ try{R=hairSwap(await HF.arrayBuffer(),await f.arrayBuffer());const ok=R.vf.ok&&R.vs.ok&&R.vr.ok;
+  $('st').innerHTML=ok?'<span class="ok">Done. Smart Fit suggests the '+R.recName+' candidate ('+(R.cands.find(c=>c.id==R.recName).verdict)+').</span>':'<span class="no">Done, but validation FAILED. Do not import.</span>';
+  $('log').textContent=R.log.concat(['','Fitted: '+R.vf.log.join(' '),'Swap-only: '+R.vs.log.join(' '),'Refined: '+R.vr.log.join(' ')]).join('\n');
+  $('l1').textContent='Fitted'+(R.recName=='fitted'?' (recommended)':'');$('l3').textContent='Examiner-refined'+(R.recName=='refined'?' (recommended)':'');renderCands();renderInsp();$('pv').hidden=false;if(innerWidth<1000)$('res').scrollIntoView({behavior:'smooth',block:'start'});$('d1').disabled=$('d2').disabled=$('d3').disabled=false;$('ts').textContent=texStats();redraw();}
+ catch(err){R=null;$('st').innerHTML='<span class="no">Could not convert</span>';$('log').textContent=err.message;$('pv').hidden=true;$('d1').disabled=$('d2').disabled=$('d3').disabled=true}}
+let yq=0;$('yaw').oninput=()=>{if(!yq){yq=1;requestAnimationFrame(()=>{yq=0;redraw()})}};
+async function save(kind){if(!await confirmExport())return;if(!chk(kind=='fitted'?R.fitted:kind=='refined'?R.refined:R.swap))return;const ms=kind=='fitted'?R.fitted:kind=='refined'?R.refined:R.swap,n=base+'_BaseFace_'+kind+'.N2KM',buf=writeN2KM(ms),z=zipN([[n,buf]]),zn=base+'_'+kind+'.zip';
+ try{const dl=await claude.use('downloads');if(dl){await dl.save({filename:zn,data:new Uint8Array(await z.arrayBuffer())});return}}catch(e){if(e&&e.code=='declined')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=zn;a.click();}
+$('d1').onclick=()=>save('fitted');$('d2').onclick=()=>save('swaponly');$('d3').onclick=()=>save('refined');$('d1').disabled=$('d2').disabled=$('d3').disabled=true;
+
+const gi=id=>document.getElementById(id);let SRC=null,TGT=null,SHOW=0;
+async function ld(f){if(/\.dds$/i.test(f.name))return readDDS(await f.arrayBuffer()).cv;try{return await createImageBitmap(f)}catch(e){return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('Could not read this image. Use PNG, JPG or DDS.'));i.src=URL.createObjectURL(f)})}}
+for(const[i,n,k]of [['hs','hsn',0],['ht','htn',1]])gi(i).onchange=async e=>{const f=e.target.files[0];if(!f)return;let im=null;try{im=await ld(f);gi(n).textContent=' '+f.name+' '+im.width+'x'+im.height}catch(x){gi(n).textContent=' '+x.message}if(k)TGT=im;else SRC=im;ACK=false;tx2()};
+function tx2(){if(!SRC||!TGT)return;const cv=gi('rc'),W=TGT.width,H=TGT.height;cv.width=W;cv.height=H;const g=cv.getContext('2d');g.drawImage(TGT,0,0);if(SHOW==2)return;
+ const hc=document.createElement('canvas');hc.width=W;hc.height=H;const hg=hc.getContext('2d');hg.drawImage(SRC,0,0,W,H);const id=hg.getImageData(0,0,W,H),d=id.data,
+ BE=gi('bx').checked,bx=+gi('b1').value/100,by=+gi('b2').value/100,brx=+gi('b3').value/100,bry=+gi('b4').value/100,bf=+gi('b5').value/100,c=+gi('s1').value/100,sd=+gi('s2').value/100,p=+gi('s3').value/10,fe=Math.max(.5,+gi('s4').value/100*H);
+ for(let x=0;x<W;x++){const hl=(c+sd*Math.pow(Math.abs(2*(x+.5)/W-1),p))*H;for(let y=0;y<H;y++){let a=Math.min(1,Math.max(0,(hl-y)/fe+.5));if(BE){const dx=((x+.5)/W-bx)/brx,dy=((y+.5)/H-by)/bry;a=Math.max(a,Math.min(1,Math.max(0,(1-Math.sqrt(dx*dx+dy*dy))/bf)))}d[(y*W+x)*4+3]*=a}}
+ hg.putImageData(id,0,0);if(SHOW==1){g.fillStyle='#777';g.fillRect(0,0,W,H)}g.drawImage(hc,0,0)}
+let q=0;const sch=()=>{if(!q){q=1;requestAnimationFrame(()=>{q=0;tx2()})}};gi('bx').onchange=()=>{gi('bp').hidden=!gi('bx').checked;tx2()};['s1','s2','s3','s4','b1','b2','b3','b4','b5'].forEach(i=>gi(i).oninput=sch);[0,1,2].forEach(i=>gi('v'+i).onclick=()=>{SHOW=i;tx2()});
+function tab(n){for(const k of[1,2,3]){gi('t'+k).hidden=n!=k;gi('tb'+k).classList.toggle('on',n==k)}if(n==3)mInit()}
+gi('tb1').onclick=()=>tab(1);gi('tb2').onclick=()=>tab(2);gi('tb3').onclick=()=>tab(3);
+async function outFile(name,blob){try{const dl=await claude.use('downloads');if(dl){await dl.save({filename:name,data:new Uint8Array(await blob.arrayBuffer())});return}}catch(e){if(e&&e.code=='declined')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+gi('dp').onclick=async()=>{if(!SRC||!TGT)return;if(!await confirmExport())return;gi('rc').toBlob(b=>outFile('hair_copied.png',b),'image/png')};
+gi('dd').onclick=async()=>{if(!SRC||!TGT)return;if(!await confirmExport())return;const cv=gi('rc'),W=cv.width,H=cv.height,px=cv.getContext('2d').getImageData(0,0,W,H).data,b=new ArrayBuffer(128+W*H*4),dv=new DataView(b);
+ dv.setUint32(0,0x20534444,true);dv.setUint32(4,124,true);dv.setUint32(8,0x100F,true);dv.setUint32(12,H,true);dv.setUint32(16,W,true);dv.setUint32(20,W*4,true);dv.setUint32(76,32,true);dv.setUint32(80,0x41,true);dv.setUint32(88,32,true);
+ dv.setUint32(92,0xff0000,true);dv.setUint32(96,0xff00,true);dv.setUint32(100,0xff,true);dv.setUint32(104,0xff000000,true);dv.setUint32(108,0x1000,true);
+ const o=new Uint8Array(b);for(let i=0;i<W*H;i++){o[128+i*4]=px[i*4+2];o[129+i*4]=px[i*4+1];o[130+i*4]=px[i*4];o[131+i*4]=px[i*4+3]}
+ outFile('hair_copied_dds.zip',zipN([['hair_copied.dds',b]]))};
+
+const TIPC={fitted:'The original method. Moves the hair by the difference between the two faces. This is the one proven in game.',refined:'Fitted, then nudged so each hair point keeps its original distance from the skin. Can stretch the hair shape, so check it.',affine:'Resizes and shifts the whole hair as one piece. Keeps the hairstyle shape but can float or sink near the face.',hybrid:'Resizes the whole hair, then adds a small local fix near the face. Usually keeps the hairstyle shape best.'};
+const TIPM={mx:'Slides the hair left or right.',my:'Slides the hair up or down.',mz:'Slides the hair toward the face or toward the back.',ss:'Makes the whole hairstyle bigger or smaller, keeping its shape.',sx:'Makes the hair wider or narrower only.',sy:'Makes the hair taller or shorter only.',sz:'Makes the hair deeper (front to back) or shallower only.',rx:'Tilts the hair forward or backward.',ry:'Turns the hair left or right.',rz:'Tilts the hair toward one ear.'};
+function tipHtml(s){return s?'<span class="ti" tabindex="0" data-tip="'+s.replace(/"/g,'&quot;')+'">i</span>':''}
+const MS=[['mx','Move left / right',-20,20,.1,0,' u'],['my','Move up / down',-20,20,.1,0,' u'],['mz','Move forward / back',-20,20,.1,0,' u'],['ss','Scale (whole hair)',70,130,.5,100,'%'],['sx','Stretch width',80,120,.5,100,'%'],['sy','Stretch height',80,120,.5,100,'%'],['sz','Stretch depth',80,120,.5,100,'%'],['rx','Tilt forward / back',-20,20,.5,0,'°'],['ry','Turn left / right',-20,20,.5,0,'°'],['rz','Tilt sideways',-20,20,.5,0,'°']];
+let MST='fitted';
+gi('msl').innerHTML=MS.map(s=>'<div>'+s[1]+tipHtml(TIPM[s[0]])+': <b id="'+s[0]+'v">'+s[5]+s[6]+'</b><button class="g" data-z="'+s[0]+'" style="padding:1px 9px;margin:0 0 0 8px">reset</button><input type="range" id="'+s[0]+'" min="'+s[2]+'" max="'+s[3]+'" step="'+s[4]+'" value="'+s[5]+'"></div>').join('');
+gi('msl').querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const s=MS.find(x=>x[0]==b.dataset.z);gi(s[0]).value=s[5];gi(s[0]+'v').textContent=s[5]+s[6];hpush();mDraw();mCheck()});
+const mStart=()=>({fitted:R.fitted,refined:R.refined,swap:R.swap})[MST],mv=id=>+gi(id).value;
+const mvs=id=>(gi('msym')&&gi('msym').checked&&(id=='mx'||id=='ry'||id=='rz'))?0:mv(id);
+function mBuild(){const base=mStart(),H=R.H,sv=base[H].v,v=sv.slice(),n=v.length/5,col=i=>sv[i*5]==0&&sv[i*5+1]==30&&sv[i*5+2]==6;let cx=0,cy=0,cz=0,k=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
+ for(let i=0;i<n;i++)if(!col(i)){cx+=sv[i*5];cy+=sv[i*5+1];cz+=sv[i*5+2];k++;x0=Math.min(x0,sv[i*5]);x1=Math.max(x1,sv[i*5]);y0=Math.min(y0,sv[i*5+1]);y1=Math.max(y1,sv[i*5+1]);z0=Math.min(z0,sv[i*5+2]);z1=Math.max(z1,sv[i*5+2])}cx/=k;cy/=k;cz/=k;const SYM=gi('msym').checked,an=gi('man').value,ar=gi('mar').value/100,wt=(x,y,z)=>{if(an=='none')return 1;let u=an=='front'?(z1-z)/(z1-z0||1):an=='back'?(z-z0)/(z1-z0||1):an=='top'?(y1-y)/(y1-y0||1):an=='left'?(x1-x)/(x1-x0||1):(x-x0)/(x1-x0||1);u=Math.max(0,Math.min(1,u/ar));return u*u*(3-2*u)};if(SYM)cx=0;
+ const s=mvs('ss')/100,X=s*mvs('sx')/100,Y=s*mvs('sy')/100,Z=s*mvs('sz')/100,r=d=>mvs(d)*Math.PI/180,ax=r('rx'),ay=r('ry'),az=r('rz'),
+ c1=Math.cos(ax),s1=Math.sin(ax),c2=Math.cos(ay),s2=Math.sin(ay),c3=Math.cos(az),s3=Math.sin(az);
+ for(let i=0;i<n;i++){if(col(i))continue;let x=(sv[i*5]-cx)*X,y=(sv[i*5+1]-cy)*Y,z=(sv[i*5+2]-cz)*Z,t;
+  t=y*c1-z*s1;z=y*s1+z*c1;y=t;t=x*c2+z*s2;z=-x*s2+z*c2;x=t;t=x*c3-y*s3;y=x*s3+y*c3;x=t;
+  const nx=x+cx+mvs('mx'),ny=y+cy+mvs('my'),nz=z+cz+mvs('mz'),w=wt(sv[i*5],sv[i*5+1],sv[i*5+2]);v[i*5]=sv[i*5]+w*(nx-sv[i*5]);v[i*5+1]=sv[i*5+1]+w*(ny-sv[i*5+1]);v[i*5+2]=sv[i*5+2]+w*(nz-sv[i*5+2])}
+ return base.map((m,i)=>i==H?{name:m.name,v,f:m.f}:m)}
+let MTOP=false;function mDraw(){if(!R)return;const y=gi('myaw').value*Math.PI/180,sv=[VP,VY,WIRE,VIS];VP=MTOP?Math.PI/2:0;VY=MTOP?41:5;WIRE=gi('mwf').checked;VIS={f:gi('vf').checked?1:0,h:gi('vh').checked?1:0,o:gi('vo').checked?1:0};
+ try{draw(gi('mA'),mStart(),R.H,y);draw(gi('mB'),mBuild(),R.H,y);if(gi('mgh').checked){const w=WIRE,v=VIS;GH=true;WIRE=true;VIS={f:0,h:1,o:0};draw(gi('mB'),R.before,R.H,y);GH=false;WIRE=w;VIS=v}}finally{GH=false;[VP,VY,WIRE,VIS]=sv}}
+function mGap(ms){let e=0,k=0;for(let i=0;i<R.ok.length;i++)if(R.ok[i]){e+=Math.abs(stand(ms[R.H].v,i,R.fv,R.N1)[0]-R.d0[i]);k++}return k?e/k:0}
+function mCheck(){if(!R)return;const a=mStart(),b=mBuild(),ba=skullCount(a[R.H].v,R.skip,R.fv,R.ff),bb=skullCount(b[R.H].v,R.skip,R.fv,R.ff),ga=mGap(a),gb=mGap(b);
+ gi('mr').textContent='Buried in skull: yours '+bb+' | starting fit '+ba+' | original hair '+R.s0+'\nHair-to-skin gap error: yours '+gb.toFixed(2)+' | starting fit '+ga.toFixed(2)+' (lower is better)\n'+(gb<=ga+0.05&&bb<=ba*1.1+2?'Your fit is as close to the original spacing as the starting fit.':'Your fit differs from the original spacing. That is fine if it looks right to you. Check all angles.')}
+let HIST=[],HI=-1;
+const snap=()=>JSON.stringify([...MS.map(s=>gi(s[0]).value),gi('man').value,gi('mar').value,gi('msym').checked]);
+function uiH(){gi('mun').disabled=HI<=0;gi('mre').disabled=HI>=HIST.length-1}
+function hpush(){const s=snap();if(HIST[HI]==s)return;HIST=HIST.slice(0,HI+1);HIST.push(s);if(HIST.length>100)HIST.shift();HI=HIST.length-1;uiH()}
+function symUI(){const on=gi('msym').checked;for(const id of['mx','ry','rz']){gi(id).disabled=on;if(on){gi(id).value=0;gi(id+'v').textContent='0'+(id=='mx'?' u':'°')}}}
+function applySnap(sn){const a=JSON.parse(sn);MS.forEach((s,i)=>{gi(s[0]).value=a[i];gi(s[0]+'v').textContent=a[i]+s[6]});gi('man').value=a[MS.length];gi('mar').value=a[MS.length+1];gi('msym').checked=a[MS.length+2];symUI();mDraw();mCheck()}
+function mReset(){for(const s of MS){gi(s[0]).value=s[5];gi(s[0]+'v').textContent=s[5]+s[6]}gi('man').value='none';gi('msym').checked=false;symUI();HIST=[];HI=-1;hpush();mDraw();mCheck()}
+function mInit(){if(!R){gi('mmsg').textContent='Run a conversion on the first tab first.';gi('mbody').hidden=true;gi('mb2').hidden=true;return}gi('mbody').hidden=false;gi('mb2').hidden=false;gi('mmsg').textContent='';MST=R.recName=='refined'?'refined':'fitted';mReset()}
+let mq=0;const msch=()=>{if(!mq){mq=1;requestAnimationFrame(()=>{mq=0;mDraw()})}};
+for(const s of MS){gi(s[0]).oninput=()=>{gi(s[0]+'v').textContent=gi(s[0]).value+s[6];msch()};gi(s[0]).onchange=()=>{hpush();mCheck()}}
+gi('myaw').oninput=msch;gi('msym').onchange=()=>{symUI();hpush();mDraw();mCheck()};gi('man').onchange=()=>{hpush();mDraw();mCheck()};gi('mar').oninput=msch;gi('mar').onchange=()=>{hpush();mCheck()};
+gi('mun').onclick=()=>{if(HI>0){HI--;applySnap(HIST[HI]);uiH()}};gi('mre').onclick=()=>{if(HI<HIST.length-1){HI++;applySnap(HIST[HI]);uiH()}};
+document.querySelectorAll('[data-vw]').forEach(b=>b.onclick=()=>{const v=b.dataset.vw;MTOP=v=='top';gi('myaw').value=MTOP?0:v;mDraw()});['mwf','vf','vh','vo','mgh'].forEach(i=>gi(i).onchange=mDraw);gi('mck').onclick=mCheck;gi('mrs').onclick=mReset;
+[['m0','fitted'],['m1','refined'],['m2','swap']].forEach(([i,k])=>gi(i).onclick=()=>{MST=k;mReset()});
+gi('mdl').onclick=async()=>{if(!R)return;if(!await confirmExport())return;const ms=mBuild(),v=validate(ms,R.before);if(v.ok&&!chk(ms))return;if(!v.ok){gi('mr').textContent='Not exported: '+v.log.join(' ');return}
+ const n=base+'_BaseFace_manual.N2KM',z=zipN([[n,writeN2KM(ms)]]),zn=base+'_manual.zip';
+ try{const dl=await claude.use('downloads');if(dl){await dl.save({filename:zn,data:new Uint8Array(await z.arrayBuffer())});return}}catch(e){if(e&&e.code=='declined')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=zn;a.click()};
+
+let FTEX=null,SELC=1;
+function chk(ms){const v=verifyExport(ms,R.before,R.head,R.H),e=document.getElementById('vfy');e.innerHTML=v.ok?'<span class="ok">'+v.msg+'</span>':'<span class="no">Not exported. '+v.msg+'</span>';if(!v.ok){const m=document.getElementById('mr');if(m)m.textContent='Not exported. '+v.msg}return v.ok}
+function renderInsp(){const d=document.getElementById('insp');d.hidden=false;document.getElementById('inspb').innerHTML='<table style="border-collapse:collapse;width:100%"><tr style="color:var(--mut);text-align:left"><th>#</th><th>Part</th><th>What the tool did</th><th>Verts</th><th>Tris</th><th>Size</th><th>Hidden</th></tr>'+R.insp.map(r=>'<tr style="border-top:1px solid var(--ln)"><td>'+r.i+'</td><td>'+r.role+'</td><td>'+r.act+'</td><td>'+r.v+'</td><td>'+r.f+'</td><td>'+r.size+'</td><td>'+(r.hid||'')+'</td></tr>').join('')+'</table>'}
+document.addEventListener('keydown',e=>{if(document.getElementById('t3').hidden||!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();if(k=='z'&&!e.shiftKey){e.preventDefault();document.getElementById('mun').click()}else if(k=='y'||(k=='z'&&e.shiftKey)){e.preventDefault();document.getElementById('mre').click()}});
+function renderCands(){const ci=R.cands.findIndex(c=>c.id==R.recName);SELC=ci>0?ci:1;gi('cdc').hidden=false;
+ gi('cd').innerHTML=R.cands.map((c,i)=>'<div style="border-top:1px solid var(--ln);padding:8px 0"><b>'+c.name+(c.id==R.recName?' \u2605 suggested':'')+'</b>'+tipHtml(TIPC[c.id])+' <span class="'+(c.verdict=='PASS'?'ok':c.verdict=='FAIL'?'no':'')+'">'+c.verdict+'</span><div style="color:var(--mut);font-size:13px">spacing '+c.m.gap.toFixed(2)+' | shape change '+c.m.shape.toFixed(1)+'% | sunk '+c.m.sunk+' | floating '+c.m.fl+'</div><button class="g" data-v="'+i+'">View</button><button data-d="'+i+'">Download</button></div>').join('');
+ gi('cd').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{SELC=+b.dataset.v;gi('l3').textContent=R.cands[SELC].name;redraw()});
+ gi('cd').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>saveCand(+b.dataset.d));gi('l3').textContent=R.cands[SELC].name}
+async function saveCand(i){if(!await confirmExport())return;if(!chk(R.cands[i].ms))return;const c=R.cands[i],n=base+'_BaseFace_'+c.id+'.N2KM',z=zipN([[n,writeN2KM(c.ms)]]),zn=base+'_'+c.id+'.zip';
+ try{const dl=await claude.use('downloads');if(dl){await dl.save({filename:zn,data:new Uint8Array(await z.arrayBuffer())});return}}catch(e){if(e&&e.code=='declined')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=zn;a.click()}
+async function loadTex(f){if(/\.dds$/i.test(f.name))return readDDS(await f.arrayBuffer());const im=await ld(f),cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const c=cv.getContext('2d');c.drawImage(im,0,0);return{cv,w:cv.width,h:cv.height,d:c.getImageData(0,0,cv.width,cv.height).data}}
+function texPick(ids,kind,labs){for(const id of ids)gi(id).onchange=async e=>{const f=e.target.files[0];if(!f)return;let msg;
+ try{const T=await loadTex(f);if(kind=='hair')TEX=T;else FTEX=T;msg=' '+f.name+' ('+T.w+'x'+T.h+')'}catch(x){if(kind=='hair')TEX=null;else FTEX=null;msg=' '+x.message}
+ for(const l of labs)gi(l).textContent=msg;gi('ts').textContent=texStats();redraw();if(R&&!gi('t3').hidden)mDraw()}}
+texPick(['tx','mtx'],'hair',['tn','mtn']);texPick(['fx','mfx'],'face',['fxn','mfxn']);
+
+// ---------- notice, about, toast ----------
+const NOTICE="Community Sharing & Permission Notice\n\nBefore exporting, please be aware that any files modified using this tool may contain head or hair models created by other cyberface (CF) creators. Please do not publicly distribute or share your edited files without first obtaining permission from the original creator. Some creators may not allow redistribution or modification of their work. By using this tool, you acknowledge that the tool's creator (Ali Mc) does not endorse or take responsibility for unauthorized sharing or distribution of third-party assets.";
+let ACK=false;
+function zipN(f){return zip([...f,['Community_Sharing_Notice.txt',new TextEncoder().encode(NOTICE).buffer]])}
+function toast(m){const e=gi('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+function confirmExport(){if(ACK)return Promise.resolve(true);return new Promise(res=>{const m=gi('ntc'),ok=gi('ntcok'),no=gi('ntcno');m.hidden=false;ok.focus();
+ const done=v=>{m.hidden=true;ok.onclick=no.onclick=null;document.removeEventListener('keydown',esc);if(v)ACK=true;res(v)},esc=e=>{if(e.key=='Escape')done(false)};ok.onclick=()=>done(true);no.onclick=()=>done(false);document.addEventListener('keydown',esc)})}
+gi('abt').onclick=()=>{gi('abm').hidden=false;gi('abclose').focus()};gi('abclose').onclick=()=>{gi('abm').hidden=true};gi('abm').onclick=e=>{if(e.target==gi('abm'))gi('abm').hidden=true};
+document.addEventListener('keydown',e=>{if(e.key=='Escape')gi('abm').hidden=true});
+// ---------- remembered head model ----------
+async function rememberHead(f){try{const u=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));localStorage.setItem('hts_head',JSON.stringify({n:f.name,d:btoa(s)}));gi('hfg').hidden=false;toast('Head model remembered on this computer')}catch(e){}}
+function restoreHead(){try{const j=JSON.parse(localStorage.getItem('hts_head')||'null');if(!j)return;const b=atob(j.d),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);HF=new File([u],j.n);gi('hn').textContent=j.n+' (remembered)';gi('hfg').hidden=false}catch(e){}}
+gi('hfg').onclick=()=>{try{localStorage.removeItem('hts_head')}catch(e){}HF=null;gi('hn').textContent='';gi('hfg').hidden=true;toast('Head model forgotten')};restoreHead();
+// ---------- copy report ----------
+gi('cpr').onclick=async()=>{if(!R)return;const s=['2K14 Hair Transfer Studio v1.0 report','Head model: '+(HF&&HF.name),'Hair model: '+(XF&&XF.name),'',...R.log,'','Candidates:',...R.cands.map(c=>c.name+': '+c.verdict+' (spacing '+c.m.gap.toFixed(2)+', shape '+c.m.shape.toFixed(1)+'%, sunk '+c.m.sunk+', floating '+c.m.fl+')'),'Suggested: '+R.recName].join('\n');
+ try{await navigator.clipboard.writeText(s)}catch(e){const ta=document.createElement('textarea');ta.value=s;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}toast('Report copied')};
+// ---------- drag to rotate ----------
+for(const[cid,sid]of[['c0','yaw'],['c1','yaw'],['c2','yaw'],['c3','yaw'],['mA','myaw'],['mB','myaw']]){const c=gi(cid);if(!c)continue;let sx=null,s0=0;c.style.cursor='grab';
+ c.addEventListener('pointerdown',e=>{sx=e.clientX;s0=+gi(sid).value;c.setPointerCapture(e.pointerId);c.style.cursor='grabbing'});
+ c.addEventListener('pointermove',e=>{if(sx===null)return;let v=s0+(e.clientX-sx)*.6;v=((v+180)%360+360)%360-180;gi(sid).value=v;gi(sid).dispatchEvent(new Event('input'))});
+ const end=()=>{sx=null;c.style.cursor='grab'};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)}
+// ---------- info icons ----------
+const TIPS_STATIC=[['#h','after','The finished, correctly aligned head you want to keep. The tool puts the hairstyle onto this head. After you load it once, it is remembered on this computer (press Forget to clear it).'],
+['#f','after','The file that has the hairstyle you want. Import the result into THIS file\'s .iff.'],
+['#kb','after','Off by default: beard and mustache pieces in the hair file are hidden. Turn this on to keep them and fit them to the new face.'],
+['#cdc>b','in','The tool makes four versions of the fit and measures each. The star is its suggestion, but always check the preview too. Spacing = how much the hair-to-skin gap changed near the face. Shape change = how much the hairstyle got stretched. Both: lower is better.'],
+['#insp summary','in','Lists every part in the file and what the tool did with it: copied from the head model, fitted, or hidden.'],
+['#pv>b','in','Before = the hair file as it came. The others show each result. Drag a picture or use the slider to rotate it.'],
+['#tx','after','Optional. The hair texture (.dds or .png). Shows the hair with its real texture in the preview.'],
+['#fx','after','Optional. The face texture. Shows the face with its real texture in the preview.'],
+['#d1','after','Fitted is the proven file. Swap-only skips the fitting. Refined adjusts the spacing. Each download is a zip with your .N2KM inside.'],
+['#cpr','after','Copies the results as text, so you can paste them when asking for help.'],
+['#t2>.card:first-child>b','in','Copies the hair area of one face texture onto another, leaving the target\'s face untouched. Both textures must use the same head layout.'],
+['#hs','after','The texture that has the hair you want (the donor).'],['#ht','after','The texture that keeps its face. Only the hair area changes.'],
+['#s1','before','Moves the line where hair stops and skin starts, up or down.'],['#s2','before','Lowers the hairline at the sides, around the temples and ears.'],['#s3','before','Changes how curved the hairline is from side to side.'],['#s4','before','Softens the edge so the hair blends into the skin.'],
+['#bx','after','Also copies a soft oval area (beard or mustache) from the source. Place and size it with the sliders below.'],['#b1','before','Moves the oval left or right.'],['#b2','before','Moves the oval up or down.'],['#b3','before','Changes the oval width.'],['#b4','before','Changes the oval height.'],['#b5','before','Softens the edge of the oval.'],
+['#dp','after','Saves the edited texture as a PNG picture.'],['#dd','after','Saves the edited texture as an uncompressed DDS file, zipped.'],
+['#t3>.card:first-child>b','in','Fine-tune the hair yourself. It starts from the tool\'s own fit, so you only fix what looks wrong. Convert a hair on the first tab first.'],
+['#m0','after','Choose which result to start your adjustments from.'],
+['#msym','after','Keeps the hair centred by locking the sideways move, turn and sideways tilt.'],['#man','after','Keeps one part of the hair still while you adjust the rest, for example the hairline.'],['#mar','before','How much of the hair counts as the anchored part.'],
+['#mwf','after','Shows the shapes as outlines so you can see through the hair.'],['#mgh','after','Draws the original hair as a blue outline so you can see how far it moved.'],
+['#mun','after','Steps back to your previous adjustment. Keyboard: Ctrl+Z.'],['#mre','after','Steps forward again. Keyboard: Ctrl+Y.'],['#mck','after','Measures your fit: how much hair is buried in the skull and how far the hair-to-skin gap changed.'],['#mdl','after','Saves your manual fit as a zip with the .N2KM inside.']];
+function addTips(){for(const[sel,mode,txt]of TIPS_STATIC){const el=document.querySelector(sel);if(!el)continue;const s=document.createElement('span');s.className='ti';s.tabIndex=0;s.dataset.tip=txt;s.textContent='i';
+ if(mode=='in')el.appendChild(s);else if(mode=='before')el.insertAdjacentElement('beforebegin',s);else{const a=el.closest('label')||el;a.insertAdjacentElement('afterend',s)}}}
+addTips();
+const tipEl=document.createElement('div');tipEl.id='tip';document.body.appendChild(tipEl);
+function showTip(t){tipEl.textContent=t.dataset.tip;tipEl.style.left='0px';tipEl.style.top='0px';tipEl.classList.add('on');const r=t.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;let x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);tipEl.style.left=x+'px';tipEl.style.top=y+'px'}
+const hideTip=()=>tipEl.classList.remove('on'),tipOf=e=>e.target.closest&&e.target.closest('.ti');
+document.addEventListener('mouseover',e=>{const t=tipOf(e);if(t)showTip(t)});document.addEventListener('mouseout',e=>{if(tipOf(e))hideTip()});
+document.addEventListener('focusin',e=>{const t=tipOf(e);if(t)showTip(t)});document.addEventListener('focusout',hideTip);
+document.addEventListener('click',e=>{const t=tipOf(e);if(t){e.preventDefault();e.stopPropagation();showTip(t)}else hideTip()},true);
+window.addEventListener('scroll',hideTip,{passive:true});
+</script></body></html>

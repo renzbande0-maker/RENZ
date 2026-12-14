@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IFF Explorer v3.2</title>
+<style>
+:root{--bg:#14161a;--card:#1e2127;--line:#32363f;--tx:#e8eaee;--mut:#9aa1ad;--ac:#4d9cff;--ok:#3ecf8e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;padding:16px;max-width:1150px;margin-inline:auto}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:0 0 8px}.sub{color:var(--mut);margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+button{background:var(--ac);color:#fff;border:0;border-radius:7px;padding:8px 12px;font-size:14px;cursor:pointer}button.s{background:#2e333c;color:var(--tx)}button:disabled{opacity:.4}
+select,input[type=text]{background:#2e333c;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:7px}
+input[type=file]{color:var(--mut);font-size:13px;max-width:100%}input[type=file]::file-selector-button{background:var(--ac);color:#fff;border:0;border-radius:7px;padding:8px 12px;margin-right:8px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:middle;font-size:13px}
+canvas{width:72px;height:72px;background:#000;border-radius:4px}tr.rep td{background:#16322a}
+pre{background:#101216;border:1px solid var(--line);border-radius:6px;padding:8px;overflow:auto;font-size:12px;max-height:300px;margin:6px 0}
+.msg{padding:8px 10px;border-radius:7px;margin-top:8px;white-space:pre-wrap;font-size:14px}.bad{background:#3a1f22;color:#ffb3b3}.ok{background:#16322a;color:#9ff0cd}.warn{background:#3a3220;color:#ffd98a}
+.hide{display:none}details>summary{cursor:pointer;font-weight:600;margin-bottom:6px}
+</style></head><body>
+<h1>IFF Explorer <small style="color:var(--ok);font-size:13px">v3.2</small></h1>
+<p class="sub">Open an .iff (with or without a .cdf), see every resource inside, export each one, and import replacements. Runs in your browser; nothing is uploaded. Open this file on a PC.</p>
+<div class="card"><h2>1. Open files</h2><input id="fIn" type="file" multiple>
+<div class="sub" id="pick" style="margin:6px 0 0"></div><div id="loadMsg"></div></div>
+
+<div id="res" class="card hide"><h2>2. Resources (textures inside the .cdf)</h2>
+<div class="row" style="margin-bottom:8px"><span>Output size:</span><select id="size"></select><button class="s" id="zipAll">Export ALL as .zip (DDS)</button><button class="s" id="resetBtn">Undo all imports</button></div>
+<div class="sub" id="sizeNote"></div>
+<table><thead><tr><th></th><th>Slot / name</th><th>Info</th><th>Export</th><th>Import</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="row" style="margin-top:10px"><button id="buildBtn">Build .iff + .cdf (two downloads)</button><button class="s" id="buildZip">Build as one .zip</button></div>
+<div id="buildMsg"></div></div>
+
+<div id="emb" class="card hide"><h2>2. Resources inside the .iff</h2>
+<div class="sub" id="embInfo"></div>
+<table><thead><tr><th></th><th>Name / type</th><th>Info</th><th>Export</th><th>Import</th></tr></thead><tbody id="embRows"></tbody></table>
+<div class="row" style="margin-top:10px"><button id="embBuild">Build new .iff</button><button class="s" id="embZip">Export ALL (zip)</button><button class="s" id="embPrev">Download preview PNG</button><button class="s" id="embReset">Undo all imports</button></div>
+<div id="embMsg"></div>
+<div class="sub" style="margin-top:8px">Import accepts: .dds or an image for textures; .N2KM or .obj for head/hair models (same vertex count as the model it replaces); a .res package for any resource (hair_custom/FxTweakables included); or a raw .dram.bin / .vram.bin chunk. Sizes can change freely; the tool rebuilds the data pools and tables.</div></div>
+
+<div id="hh" class="card hide"><h2>hihead model &mdash; N2KM import / export</h2>
+<div class="sub" id="hhInfo"></div>
+<pre id="hhTable" style="max-height:220px"></pre>
+<div class="row" style="margin-bottom:8px">
+<button id="hhExport">Export N2KM</button><button class="s" id="hhExportObj">Export OBJ (viewing only)</button>
+<button class="s" id="hhExportPng">Mesh preview PNG</button></div>
+<div class="row" style="margin-bottom:6px"><b>Import N2KM:</b><input id="hhImport" type="file" accept=".n2km,.N2KM,.obj"></div>
+<label class="sub" style="display:block;margin-bottom:8px"><input type="checkbox" id="hhKeep"> Keep the hihead's own triangles (apply only positions and UVs even if the file's faces differ)</label>
+<div class="row" style="margin-bottom:6px"><b>Inspect / verify any N2KM:</b><input id="hhInspect" type="file" accept=".n2km,.N2KM"></div>
+<div id="hhMsg"></div><pre id="hhOut" class="hide"></pre>
+<div class="sub" style="margin-top:8px">N2KM here means the 2KM mesh file this tool writes and reads. Works with the standard 13-mesh head and with re-built heads (such as the 14-mesh hair_custom ones with tens of thousands of vertices). Import replaces vertex positions and UVs of the existing hihead, one mesh per mesh in order, and only when every mesh has the same vertex count and the same faces (or you tick the option above). Different vertex counts are refused, never remapped. Normals and tangents already stored in the hihead are kept as they are. Nothing is written to the .iff until you press <i>Build new .iff</i>.</div></div>
+<pre id="fxView" class="hide"></pre>
+<details class="card" id="structCard"><summary>Structure (what I can read from the .iff)</summary><div id="struct">Load a file first.</div></details>
+
+<details class="card" id="rawCard"><summary>Raw bytes (advanced: export or overwrite any byte range)</summary>
+<div class="row"><select id="rawWhich"><option value="iff">.iff</option><option value="cdf">.cdf</option></select>
+<span>offset</span><input id="rawOff" type="text" value="0" size="10"><span>length</span><input id="rawLen" type="text" value="256" size="10">
+<button class="s" id="rawExp">Export range</button></div>
+<div class="row" style="margin-top:8px"><span>Overwrite starting at that offset with:</span><input id="rawFile" type="file"><button class="s" id="rawPatch">Patch and download</button></div>
+<div class="sub">Offsets accept 0x hex. Patching does not fix any size or offset fields; it writes the bytes exactly as given.</div><div id="rawMsg"></div></details>
+
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const HDR = 240;
+const rd = (u, p) => ((u[p] | (u[p + 1] << 8) | (u[p + 2] << 16) | (u[p + 3] << 24)) >>> 0);
+const wr = (u, p, v) => { u[p] = v & 255; u[p + 1] = (v >>> 8) & 255; u[p + 2] = (v >>> 16) & 255; u[p + 3] = (v >>> 24) & 255; };
+const rd16 = (u, p) => u[p] | (u[p + 1] << 8);
+const wr16 = (u, p, v) => { u[p] = v & 255; u[p + 1] = (v >>> 8) & 255; };
+const align16 = v => (v + 15) & ~15;
+const hex = v => '0x' + v.toString(16);
+
+function chainBytes(w, h) {            // 32-bit pixels, full mip chain down to 1x1
+  let t = 0;
+  for (;;) { t += w * h * 4; if (w === 1 && h === 1) break; w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); }
+  return t;
+}
+function mipCount(w, h) { let n = 1; while (w > 1 || h > 1) { w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); n++; } return n; }
+
+/* ---------- reading the .iff / .cdf pair ---------- */
+function findNames(iff, n) {
+  let best = [];
+  for (const off of [0, 1]) {
+    const s = new TextDecoder('utf-16le').decode(iff.subarray(off, off + ((iff.length - off) & ~1)));
+    const m = s.match(/face_\d+_color/g) || [];
+    if (m.length > best.length) best = m;
+  }
+  return best.slice(0, n);
+}
+function findCdfName(iff) {
+  for (const off of [0, 1]) {
+    const s = new TextDecoder('utf-16le').decode(iff.subarray(off, off + ((iff.length - off) & ~1)));
+    const m = s.match(/[A-Za-z0-9_\-]+\.cdf/i);
+    if (m) return m[0];
+  }
+  return null;
+}
+function dumpHex(u, len) {
+  let out = '';
+  for (let p = 0; p < Math.min(len, u.length); p += 16) {
+    let row = p.toString(16).padStart(4, '0') + ': ';
+    for (let k = 0; k < 16 && p + k < u.length; k++) row += u[p + k].toString(16).padStart(2, '0') + ' ';
+    out += row + '\n';
+  }
+  return out;
+}
+
+function parseSet(iff, cdf) {
+  const log = [];
+  const fail = m => ({ ok: false, error: m, log, dump: 'IFF (first 0x120 bytes)\n' + dumpHex(iff, 0x120) + '\nCDF (first 0xf0 bytes)\n' + dumpHex(cdf, 0xf0) });
+  log.push('.iff size: ' + iff.length + ' bytes');
+  log.push('.cdf size: ' + cdf.length + ' bytes');
+  if (iff.length < 0x110) return fail('The .iff is too small to be a texture index.');
+  const S = rd(iff, 0x34), S2 = rd(iff, 0x40);
+  if (!S || S !== S2) return fail('This .iff does not have the layout I know (texture size fields at 0x34 / 0x40 disagree: ' + hex(S) + ' vs ' + hex(S2) + ').');
+  if (cdf.length % S) return fail('The .cdf size (' + cdf.length + ') is not a whole number of ' + S + '-byte textures. Wrong .cdf for this .iff?');
+  const n = cdf.length / S;
+  if (n < 1 || n > 64) return fail('Unexpected texture count: ' + n);
+  const hashBase = 0x60, pairBase = 0x60 + 20 * n;
+  if (pairBase + 8 * n > iff.length) return fail('The .iff is too short for ' + n + ' textures.');
+  for (let i = 0; i < n; i++) {
+    const off = rd(iff, pairBase + 8 * i), sz = rd(iff, pairBase + 8 * i + 4);
+    if (off !== i * S || sz !== S) return fail('Offset/size table does not match at entry ' + i + ' (found ' + hex(off) + ', ' + hex(sz) + '; expected ' + hex(i * S) + ', ' + hex(S) + ').');
+  }
+  const A = align16(S), idxMap = [], seen = new Set();
+  for (let j = 0; j < n; j++) {
+    const v = rd(iff, hashBase + 16 * j + 12);
+    if (v % A) return fail('Hash table entry ' + j + ' is not a multiple of ' + hex(A) + '.');
+    const idx = v / A;
+    if (idx >= n || seen.has(idx)) return fail('Hash table entry ' + j + ' has an odd index (' + idx + ').');
+    seen.add(idx); idxMap.push(idx);
+  }
+  const slots = [];
+  for (let i = 0; i < n; i++) {
+    const h = cdf.subarray(i * S, i * S + HDR);
+    const w = rd16(h, 0x68), hh = rd16(h, 0x6a), fmt = rd(h, 8);
+    if (fmt !== 0x15) return fail('Slot ' + i + ' is not uncompressed 32-bit (format code ' + hex(fmt) + ', expected 0x15). This tool only handles uncompressed textures for now.');
+    if (HDR + chainBytes(w, hh) !== S) return fail('Slot ' + i + ' says ' + w + 'x' + hh + ' but its data size does not match a full mip chain.');
+    slots.push({ w, h: hh });
+    log.push('slot ' + i + ': ' + w + 'x' + hh + ', 32-bit, ' + mipCount(w, hh) + ' mips');
+  }
+  return { ok: true, iff, cdf, n, S, slots, idxMap, names: findNames(iff, n), cdfName: findCdfName(iff), log };
+}
+
+function extractRGBA(set, i) {
+  const { w, h } = set.slots[i], p0 = i * set.S + HDR, out = new Uint8Array(w * h * 4);
+  for (let p = 0; p < w * h; p++) {
+    const q = p0 + p * 4;
+    out[p * 4] = set.cdf[q + 2]; out[p * 4 + 1] = set.cdf[q + 1]; out[p * 4 + 2] = set.cdf[q]; out[p * 4 + 3] = set.cdf[q + 3];
+  }
+  return out;
+}
+
+/* ---------- image maths ---------- */
+function weights(sn, dn) {
+  const out = [], scale = sn / dn;
+  for (let x = 0; x < dn; x++) {
+    if (scale > 1) {                       // shrinking: area average
+      const a = x * scale, b = (x + 1) * scale, i0 = Math.floor(a), i1 = Math.min(sn - 1, Math.ceil(b) - 1);
+      const w = []; let sum = 0;
+      for (let i = i0; i <= i1; i++) { const wt = Math.max(0, Math.min(b, i + 1) - Math.max(a, i)); w.push(wt); sum += wt; }
+      out.push({ i0, w: w.map(v => v / sum) });
+    } else {                               // enlarging: bilinear
+      const c = (x + 0.5) * scale - 0.5; let i0 = Math.floor(c); const f = c - i0;
+      if (i0 < 0) out.push({ i0: 0, w: [1] });
+      else if (i0 >= sn - 1) out.push({ i0: sn - 1, w: [1] });
+      else out.push({ i0, w: [1 - f, f] });
+    }
+  }
+  return out;
+}
+function resizeRGBA(src, sw, sh, dw, dh) {
+  if (sw === dw && sh === dh) return src;
+  const wx = weights(sw, dw), wy = weights(sh, dh), tmp = new Float32Array(dw * sh * 4);
+  for (let y = 0; y < sh; y++) for (let x = 0; x < dw; x++) {
+    const { i0, w } = wx[x]; let r = 0, g = 0, b = 0, a = 0;
+    for (let k = 0; k < w.length; k++) { const p = (y * sw + i0 + k) * 4, ww = w[k]; r += src[p] * ww; g += src[p + 1] * ww; b += src[p + 2] * ww; a += src[p + 3] * ww; }
+    const o = (y * dw + x) * 4; tmp[o] = r; tmp[o + 1] = g; tmp[o + 2] = b; tmp[o + 3] = a;
+  }
+  const out = new Uint8Array(dw * dh * 4);
+  for (let y = 0; y < dh; y++) for (let x = 0; x < dw; x++) {
+    const { i0, w } = wy[y]; let r = 0, g = 0, b = 0, a = 0;
+    for (let k = 0; k < w.length; k++) { const p = ((i0 + k) * dw + x) * 4, ww = w[k]; r += tmp[p] * ww; g += tmp[p + 1] * ww; b += tmp[p + 2] * ww; a += tmp[p + 3] * ww; }
+    const o = (y * dw + x) * 4; out[o] = Math.round(r); out[o + 1] = Math.round(g); out[o + 2] = Math.round(b); out[o + 3] = Math.round(a);
+  }
+  return out;
+}
+function genBody(rgba, w, h) {             // RGBA in -> BGRA pixels + box-filtered mips out
+  const out = new Uint8Array(chainBytes(w, h)); let off = 0, cur = rgba, cw = w, ch = h;
+  for (;;) {
+    for (let p = 0; p < cw * ch; p++) { const o = off + p * 4; out[o] = cur[p * 4 + 2]; out[o + 1] = cur[p * 4 + 1]; out[o + 2] = cur[p * 4]; out[o + 3] = cur[p * 4 + 3]; }
+    off += cw * ch * 4;
+    if (cw === 1 && ch === 1) break;
+    const nw = Math.max(1, cw >> 1), nh = Math.max(1, ch >> 1), nxt = new Uint8Array(nw * nh * 4);
+    for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) for (let c = 0; c < 4; c++) {
+      const x0 = Math.min(2 * x, cw - 1), x1 = Math.min(2 * x + 1, cw - 1), y0 = Math.min(2 * y, ch - 1), y1 = Math.min(2 * y + 1, ch - 1);
+      nxt[(y * nw + x) * 4 + c] = (cur[(y0 * cw + x0) * 4 + c] + cur[(y0 * cw + x1) * 4 + c] + cur[(y1 * cw + x0) * 4 + c] + cur[(y1 * cw + x1) * 4 + c] + 2) >> 2;
+    }
+    cur = nxt; cw = nw; ch = nh;
+  }
+  return out;
+}
+
+/* ---------- DDS input ---------- */
+function parseDDS(u) {
+  if (u.length < 128 || rd(u, 0) !== 0x20534444) throw new Error('Not a DDS file.');
+  const h = rd(u, 12), w = rd(u, 16), mips = Math.max(1, rd(u, 28)), pf = rd(u, 80), fcc = rd(u, 84), bits = rd(u, 88);
+  const rm = rd(u, 92), gm = rd(u, 96), bm = rd(u, 100), am = rd(u, 104);
+  if (!(pf & 0x40)) {
+    const f = String.fromCharCode(fcc & 255, (fcc >> 8) & 255, (fcc >> 16) & 255, (fcc >>> 24) & 255);
+    throw new Error('This DDS is compressed (' + f + '). Re-save it as uncompressed 32-bit (A8R8G8B8) or use a PNG.');
+  }
+  if (bits !== 32) throw new Error('This DDS is ' + bits + '-bit. I need 32-bit.');
+  const idx = m => m === 0xff ? 0 : m === 0xff00 ? 1 : m === 0xff0000 ? 2 : m === 0xff000000 ? 3 : -2;
+  const ri = idx(rm), gi = idx(gm), bi = idx(bm), ai = (pf & 1) && am ? idx(am) : -1;
+  if (ri < 0 || gi < 0 || bi < 0 || ai === -2) throw new Error('Unusual channel layout in this DDS.');
+  if (u.length < 128 + w * h * 4) throw new Error('The DDS file is truncated.');
+  const rgba = new Uint8Array(w * h * 4);
+  for (let p = 0; p < w * h; p++) {
+    const q = 128 + p * 4;
+    rgba[p * 4] = u[q + ri]; rgba[p * 4 + 1] = u[q + gi]; rgba[p * 4 + 2] = u[q + bi]; rgba[p * 4 + 3] = ai < 0 ? 255 : u[q + ai];
+  }
+  let body = null;                          // reuse the file's own mips when they are already in game layout
+  if (ri === 2 && gi === 1 && bi === 0 && ai === 3 && w === h && mips === mipCount(w, h) && u.length >= 128 + chainBytes(w, h))
+    body = u.slice(128, 128 + chainBytes(w, h));
+  return { w, h, rgba, body, mips };
+}
+
+/* ---------- writing the new pair ---------- */
+function buildSet(set, size, items) {
+  const { n, S, iff, cdf } = set, newS = HDR + chainBytes(size, size), out = new Uint8Array(newS * n);
+  const notes = [];
+  for (let i = 0; i < n; i++) {
+    const hdr = new Uint8Array(cdf.subarray(i * S, i * S + HDR));
+    wr16(hdr, 0x68, size); wr16(hdr, 0x6a, size); { const o = rd(hdr, 0x64), m = mipCount(size, size); wr(hdr, 0x64, ((((o >>> 16) & 0xC000) | (m << 7)) << 16 | (o & 0xffff)) >>> 0); }
+    const it = items[i]; let body;
+    if (!it) {
+      if (set.slots[i].w === size && set.slots[i].h === size) body = cdf.subarray(i * S + HDR, (i + 1) * S);
+      else body = genBody(resizeRGBA(extractRGBA(set, i), set.slots[i].w, set.slots[i].h, size, size), size, size);
+    } else if (it.body && it.w === size && it.h === size) body = it.body;
+    else {
+      if (it.w !== size || it.h !== size) notes.push('slot ' + i + ': ' + it.w + 'x' + it.h + ' resized to ' + size + 'x' + size);
+      body = genBody(resizeRGBA(it.rgba, it.w, it.h, size, size), size, size);
+    }
+    if (body.length !== newS - HDR) throw new Error('internal size mismatch in slot ' + i);
+    out.set(hdr, i * newS); out.set(body, i * newS + HDR);
+  }
+  const ni = new Uint8Array(iff);
+  wr(ni, 0x34, newS); wr(ni, 0x40, newS);
+  const pairBase = 0x60 + 20 * n, oldA = align16(S), newA = align16(newS);
+  for (let i = 0; i < n; i++) { wr(ni, pairBase + 8 * i, i * newS); wr(ni, pairBase + 8 * i + 4, newS); }
+  for (let j = 0; j < n; j++) { const p = 0x60 + 16 * j + 12; wr(ni, p, (rd(iff, p) / oldA) * newA); }
+  return { iff: ni, cdf: out, newS, notes };
+}
+
+
+/* ---------- minimal .zip writer (no compression) ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length, h = new Uint8Array(30 + name.length);
+    wr(h, 0, 0x04034b50); wr16(h, 4, 20); wr16(h, 6, 0); wr16(h, 8, 0); wr16(h, 10, 0); wr16(h, 12, 0x21);
+    wr(h, 14, crc); wr(h, 18, sz); wr(h, 22, sz); wr16(h, 26, name.length); wr16(h, 28, 0); h.set(name, 30);
+    const c = new Uint8Array(46 + name.length);
+    wr(c, 0, 0x02014b50); wr16(c, 4, 20); wr16(c, 6, 20); wr16(c, 8, 0); wr16(c, 10, 0); wr16(c, 12, 0); wr16(c, 14, 0x21);
+    wr(c, 16, crc); wr(c, 20, sz); wr(c, 24, sz); wr16(c, 28, name.length); wr(c, 42, off); c.set(name, 46);
+    parts.push(h, f.data); cd.push(c); off += h.length + sz;
+  }
+  const cdSize = cd.reduce((a, b) => a + b.length, 0), e = new Uint8Array(22);
+  wr(e, 0, 0x06054b50); wr16(e, 8, files.length); wr16(e, 10, files.length); wr(e, 12, cdSize); wr(e, 16, off);
+  return new Blob([...parts, ...cd, e], { type: 'application/zip' });
+}
+
+if (false) module.exports = { makeZip, crc32, parseSet, buildSet, extractRGBA, resizeRGBA, genBody, parseDDS, chainBytes, mipCount, HDR };
+
+/* ===== embedded-ZLIB .iff support, DXT codecs, DDS/RES helpers ===== */
+const be32 = (u, p) => ((u[p] << 24) | (u[p + 1] << 16) | (u[p + 2] << 8) | u[p + 3]) >>> 0;
+const wbe32 = (u, p, v) => { u[p] = (v >>> 24) & 255; u[p + 1] = (v >>> 16) & 255; u[p + 2] = (v >>> 8) & 255; u[p + 3] = v & 255; };
+const concat = arrs => { let n = 0; for (const a of arrs) n += a.length; const o = new Uint8Array(n); let p = 0; for (const a of arrs) { o.set(a, p); p += a.length; } return o; };
+async function pipe(u8, S) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(S)).arrayBuffer()); }
+const inflateStrict = u8 => pipe(u8, new DecompressionStream('deflate'));
+/* Some files in the wild carry a wrong Adler-32 trailer (seen in a stock CF: off by one). The deflate data itself is fine,
+   so on a checksum failure we decode the raw deflate stream (skip the 2-byte zlib header and 4-byte trailer) instead. */
+async function inflate(u8) {
+  try { return await inflateStrict(u8); }
+  catch (e) {
+    if (u8.length < 7) throw e;
+    const raw = await pipe(u8.subarray(2, u8.length - 4), new DecompressionStream('deflate-raw'));
+    inflate.badAdler = (inflate.badAdler || 0) + 1;
+    return raw;
+  }
+}
+const deflate = u8 => pipe(u8, new CompressionStream('deflate'));
+const alignUp = (v, a) => a > 1 ? Math.ceil(v / a) * a : v;
+const FOURCC = { DXT1: 0x31545844, DXT3: 0x33545844, DXT5: 0x35545844, BGRA: 0x15 };
+const fmtName = f => f === FOURCC.DXT1 ? 'DXT1' : f === FOURCC.DXT3 ? 'DXT3' : f === FOURCC.DXT5 ? 'DXT5' : f === 0x15 ? 'A8R8G8B8' : hex(f);
+function lvlSize(f, w, h) { if (f === 0x15) return w * h * 4; return Math.max(1, (w + 3) >> 2) * Math.max(1, (h + 3) >> 2) * (f === FOURCC.DXT1 ? 8 : 16); }
+function texBytes(f, w, h, mips) { let t = 0; for (let i = 0; i < mips; i++) { t += lvlSize(f, w, h); w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); } return t; }
+const mipsOfHeader = h => ((rd(h, 0x64) >>> 16) & 0x3fff) >> 7;
+function setMips(h, m) { const old = rd(h, 0x64); wr(h, 0x64, ((((old >>> 16) & 0xC000) | (m << 7)) << 16 | (old & 0xffff)) >>> 0); }
+
+/* ---- parse ---- */
+/* Index entries in the header are NOT all the same size: each one is hash(4) + type(4) + poolCount(4) + poolCount*4 offsets.
+   Most resources have 2 pools (DRAM + VRAM) but e.g. hair_custom (FxTweakables) has only 1, so the entry is 4 bytes shorter. */
+function readEntries(u8, s, count, maxPools) {
+  const entries = []; let o = s;
+  for (let i = 0; i < count; i++) {
+    if (o + 12 > u8.length) return null;
+    const np = rd(u8, o + 8); if (np < 1 || np > maxPools || o + 12 + 4 * np > u8.length) return null;
+    const offs = []; for (let p = 0; p < np; p++) offs.push(rd(u8, o + 12 + 4 * p));
+    entries.push({ hash: rd(u8, o), type: rd(u8, o + 4), offs, pos: o }); o += 12 + 4 * np;
+  }
+  return { entries, end: o };
+}
+async function parseEmbedded(u8) {
+  const fail = m => ({ ok: false, error: m });
+  if (u8.length < 0x40) return fail('File too small.');
+  const hdr = rd(u8, 4);
+  if (hdr < 0x20 || hdr + 4 > u8.length || String.fromCharCode(...u8.subarray(hdr, hdr + 4)) !== 'ZLIB') return fail('No compressed data blocks found after the header (not the embedded layout I know).');
+  const npools = rd(u8, 0x10), count = rd(u8, 0x18), dataEnd = be32(u8, 8);
+  if (npools < 1 || npools > 4 || count < 1 || count > 4096) return fail('Odd header values (pools ' + npools + ', resources ' + count + ').');
+  const blocks = [], pools = []; let bo = hdr; inflate.badAdler = 0; const badAdlerPools = [], shortPools = [];
+  for (let p = 0; p < npools; p++) {
+    if (String.fromCharCode(...u8.subarray(bo, bo + 4)) !== 'ZLIB') return fail('Compressed block ' + p + ' not found at ' + hex(bo) + '.');
+    const usz = be32(u8, bo + 4), csz = be32(u8, bo + 8), before = inflate.badAdler; let data;
+    try { data = await inflate(u8.subarray(bo + 16, bo + csz)); } catch (e) { return fail('Compressed block ' + p + ' could not be decompressed (' + (e.message || 'corrupt data') + ').'); }
+    if (inflate.badAdler > before) badAdlerPools.push(p);
+    if (data.length !== usz) {
+      // a few files declare a slightly larger pool than the compressed stream really holds (the last mip of the last texture is cut short)
+      if (data.length < usz && usz - data.length <= 64) shortPools.push({ pool: p, missing: usz - data.length });
+      else return fail('Block ' + p + ' decompressed to ' + data.length + ' bytes, expected ' + usz + '.');
+    }
+    blocks.push({ off: bo, usz, csz }); pools.push(data); bo += csz;
+  }
+  if (bo !== dataEnd) return fail('Compressed data ends at ' + hex(bo) + ' but the header says ' + hex(dataEnd) + '.');
+  const tail = u8.subarray(dataEnd);
+  if (tail.length < 0x20 || rd(tail, 0) !== 0x161517aa) return fail('Name/size table (magic 0x161517aa) not found after the data.');
+  if (rd(tail, 8) !== count) return fail('Tail lists ' + rd(tail, 8) + ' resources but the index has ' + count + '.');
+  let recs = null, res = [], approx = false, why = '', entries = null, entStart = -1; const truncated = [];
+  try {
+    const toffs = []; for (let i = 0; i < count + 2; i++) toffs.push(rd(tail, 0x10 + 4 * i));
+    recs = [];
+    let r = toffs[0] + 0x17;
+    for (let i = 0; i < count; i++) {
+      const np = rd(tail, r); if (np < 1 || np > npools) throw new Error('Tail record ' + i + ' has an unexpected pool count (' + np + ').');
+      const ps = []; for (let p = 0; p < np; p++) { const b = r + 4 + 20 * p; ps.push({ recPos: b, align: rd(tail, b + 8), size: rd(tail, b + 12) }); }
+      recs.push(ps); r += 12 + 20 * np;
+    }
+    r -= 8;   // the 8-byte link field sits BEFORE each record; nothing follows the last one, so the string table starts here
+    // the header index is exactly as long as the per-resource pool counts say, so it can be located from the end
+    const E0 = hdr - recs.reduce((a, ps) => a + 12 + 4 * ps.length, 0), E = E0 >= 0x20 ? readEntries(u8, E0, count, npools) : null;
+    if (!E || E.end !== hdr) throw new Error('Header index table does not line up with the tail records.');
+    for (let i = 0; i < count; i++) if (E.entries[i].offs.length !== recs[i].length) throw new Error('Pool count of resource ' + i + ' differs between header and tail.');
+    entries = E.entries; entStart = E0;
+    let sp = r; const str = () => { let s = ''; for (; sp + 1 < tail.length; sp += 2) { const c = tail[sp] | (tail[sp + 1] << 8); if (!c) { sp += 2; return s; } s += String.fromCharCode(c); } return s; };
+    res = [];
+    for (let i = 0; i < count; i++) {
+      const name = str(), type = str(); for (let k = 0; k < recs[i].length * 2; k++) str();
+      const chunks = recs[i].map((r, p) => { const off = entries[i].offs[p]; if (off > pools[p].length) throw new Error('Resource ' + name + ' starts past pool ' + p); const cut = off + r.size > pools[p].length; if (cut) truncated.push(name); return { off, size: r.size, align: r.align, data: pools[p].slice(off, off + r.size) }; });
+      res.push({ name, type, hash: entries[i].hash, typeHash: entries[i].type, chunks });
+    }
+  } catch (e) { approx = true; why = e.message; recs = null; res = []; }
+  if (approx) {
+    if (!entries) { for (let s = Math.max(0x20, hdr - count * (12 + 4 * npools)); s <= hdr - count * 16; s++) { const E = readEntries(u8, s, count, npools); if (E && E.end === hdr) { entries = E.entries; entStart = s; break; } } }
+    if (!entries) return fail('Could not locate the resource index table in the header (' + why + ').');
+    // tolerant mode: sizes from the gaps between resource offsets, names found by scanning the tail for UTF-16 strings
+    const strs = []; for (const al of [0, 1]) { let cur = '', st = 0; for (let i = al; i + 1 < tail.length; i += 2) { const c = tail[i] | (tail[i + 1] << 8); if (c >= 32 && c < 127) { if (!cur) st = i; cur += String.fromCharCode(c); } else { if (cur.length >= 3) strs.push({ at: st, s: cur }); cur = ''; } } }
+    strs.sort((x, y) => x.at - y.at); const names = []; strs.forEach((x, k) => { if (/^[A-Z]{4}$/.test(x.s) && k > 0 && !/^(DRAM|VRAM)$/.test(x.s) && !/^[A-Z]{4}$/.test(strs[k - 1].s)) names.push({ name: strs[k - 1].s, type: x.s }); });
+    const span = (p, off) => { const all = entries.map(e => e.offs[p]).filter(o => o !== undefined && o > off).sort((x, y) => x - y); return (all.length ? all[0] : pools[p].length) - off; };
+    for (let i = 0; i < count; i++) {
+      const nt = names[i] || { name: 'resource_' + i, type: '????' };
+      const chunks = entries[i].offs.map((off, p) => { const size = Math.max(0, Math.min(span(p, off), pools[p].length - off)); return { off, size, align: 16, data: pools[p].slice(off, off + size) }; });
+      res.push({ name: nt.name, type: nt.type, hash: entries[i].hash, typeHash: entries[i].type, chunks });
+    }
+  }
+  for (const r of res) if (r.type === 'TXTR') { const h = r.chunks[0].data; r.tex = { fmt: rd(h, 8), w: rd16(h, 0x68), h: rd16(h, 0x6a), mips: mipsOfHeader(h) }; if (approx && r.chunks[1]) { const need = texBytes(r.tex.fmt, r.tex.w, r.tex.h, r.tex.mips); if (need > 0 && need <= r.chunks[1].size) { r.chunks[1].size = need; r.chunks[1].data = r.chunks[1].data.slice(0, need); } } }
+  return { ok: true, kind: 'embedded', approx, why, truncated, badAdlerPools, shortPools, u8, hdr, npools, count, entStart, entries, blocks, pools, tail, recs, res, dataEnd, comment: (() => { let s = ''; for (let i = 0x20; i < 0x40 && u8[i] >= 32 && u8[i] < 127; i++) s += String.fromCharCode(u8[i]); return s; })() };
+}
+
+/* ---- build ---- */
+async function buildEmbedded(P, res) {
+  const np = P.npools, newPools = [];
+  if (res.length !== P.res.length) throw new Error('Resource count changed; refusing to build.');
+  for (let i = 0; i < res.length; i++) if (res[i].chunks.length !== P.res[i].chunks.length) throw new Error('Resource ' + P.res[i].name + ' changed its number of pools; refusing to build.');
+  // each resource keeps only the pools it already had (hair_custom has just one), in its original order inside every pool
+  const order = []; for (let p = 0; p < np; p++) order.push(res.map((r, i) => i).filter(i => P.res[i].chunks.length > p).sort((a, b) => P.res[a].chunks[p].off - P.res[b].chunks[p].off));
+  const offs = res.map(r => new Array(r.chunks.length).fill(0));
+  for (let p = 0; p < np; p++) { let cur = 0; const parts = []; for (const i of order[p]) { const c = res[i].chunks[p], o = alignUp(cur, c.align); if (o > cur) parts.push(new Uint8Array(o - cur)); parts.push(c.data); offs[i][p] = o; cur = o + c.data.length; } newPools.push(concat(parts)); }
+  const blocks = [];
+  const declared = newPools.map((q, p) => q.length === P.pools[p].length ? P.blocks[p].usz : q.length);   // unchanged pool keeps the size the file declared
+  for (let p = 0; p < np; p++) { const z = await deflate(newPools[p]), b = new Uint8Array(16 + z.length); b.set([0x5a, 0x4c, 0x49, 0x42]); wbe32(b, 4, declared[p]); wbe32(b, 8, b.length); b.set(z, 16); blocks.push(b); }
+  const hdr = new Uint8Array(P.u8.subarray(0, P.hdr)); let pos = P.hdr;
+  const patch = (oldv, newv) => { if (oldv === newv) return; let hit = -1, n = 0; for (let q = 0x20; q + 4 <= P.entStart; q++) if (rd(hdr, q) === oldv) { hit = q; n++; } if (n !== 1) throw new Error('Header field ' + hex(oldv) + ' found ' + n + ' times; cannot patch safely.'); wr(hdr, hit, newv); };
+  for (let p = 0; p < np; p++) { patch(P.blocks[p].usz, declared[p]); patch(P.blocks[p].csz, blocks[p].length); if (p > 0) patch(P.blocks[p].off, pos); pos += blocks[p].length; }
+  wbe32(hdr, 8, pos);
+  for (let i = 0; i < res.length; i++) for (let p = 0; p < offs[i].length; p++) wr(hdr, P.entries[i].pos + 12 + 4 * p, offs[i][p]);
+  const tail = new Uint8Array(P.tail);
+  for (let i = 0; i < res.length; i++) for (let p = 0; p < res[i].chunks.length; p++) { if (res[i].chunks[p].data.length === P.res[i].chunks[p].data.length) continue; const b = P.recs[i][p].recPos; wr(tail, b + 12, res[i].chunks[p].data.length); wr(tail, b + 16, res[i].chunks[p].data.length); }
+  return concat([hdr, ...blocks, tail]);
+}
+
+/* ---- DXT decode / encode ---- */
+function decodeDXT(src, off, w, h, fmt) {
+  const out = new Uint8Array(w * h * 4), bw = Math.max(1, (w + 3) >> 2), bh = Math.max(1, (h + 3) >> 2), bs = fmt === FOURCC.DXT1 ? 8 : 16, e5 = v => [(v >> 11 & 31) * 255 / 31 | 0, (v >> 5 & 63) * 255 / 63 | 0, (v & 31) * 255 / 31 | 0];
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+    const p = off + (by * bw + bx) * bs, cp = p + (bs === 8 ? 0 : 8), c0 = src[cp] | src[cp + 1] << 8, c1 = src[cp + 2] | src[cp + 3] << 8, a = e5(c0), b = e5(c1), col = [a, b];
+    if (c0 > c1 || bs === 16) { col.push(a.map((v, k) => (2 * v + b[k]) / 3 | 0), a.map((v, k) => (v + 2 * b[k]) / 3 | 0)); } else { col.push(a.map((v, k) => (v + b[k]) / 2 | 0), [0, 0, 0]); }
+    const al = new Array(16).fill(255);
+    if (fmt === FOURCC.DXT3) for (let i = 0; i < 16; i++) al[i] = ((src[p + (i >> 1)] >> ((i & 1) * 4)) & 15) * 17;
+    if (fmt === FOURCC.DXT5) { const a0 = src[p], a1 = src[p + 1], pal = [a0, a1]; if (a0 > a1) for (let k = 1; k < 7; k++) pal.push(((7 - k) * a0 + k * a1) / 7 | 0); else { for (let k = 1; k < 5; k++) pal.push(((5 - k) * a0 + k * a1) / 5 | 0); pal.push(0, 255); } let bits = 0n; for (let k = 0; k < 6; k++) bits |= BigInt(src[p + 2 + k]) << BigInt(8 * k); for (let i = 0; i < 16; i++) al[i] = pal[Number((bits >> BigInt(3 * i)) & 7n)]; }
+    const idx = (src[cp + 4] | src[cp + 5] << 8 | src[cp + 6] << 16 | src[cp + 7] << 24) >>> 0;
+    for (let i = 0; i < 16; i++) { const x = bx * 4 + (i & 3), y = by * 4 + (i >> 2); if (x >= w || y >= h) continue; const ci = (idx >>> (2 * i)) & 3, o = (y * w + x) * 4; out[o] = col[ci][0]; out[o + 1] = col[ci][1]; out[o + 2] = col[ci][2]; out[o + 3] = bs === 8 && c0 <= c1 && ci === 3 ? 0 : al[i]; }
+  }
+  return out;
+}
+function decodeLevel0(f, w, h, data) { if (f === 0x15) { const o = new Uint8Array(w * h * 4); for (let p = 0; p < w * h; p++) { o[p * 4] = data[p * 4 + 2]; o[p * 4 + 1] = data[p * 4 + 1]; o[p * 4 + 2] = data[p * 4]; o[p * 4 + 3] = data[p * 4 + 3]; } return o; } return decodeDXT(data, 0, w, h, f); }
+const p565 = (r, g, b) => ((r * 31 + 127) / 255 | 0) << 11 | ((g * 63 + 127) / 255 | 0) << 5 | ((b * 31 + 127) / 255 | 0);
+function encColor(px) {
+  let mn = [255, 255, 255], mx = [0, 0, 0]; for (let i = 0; i < 16; i++) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], px[i * 4 + k]); mx[k] = Math.max(mx[k], px[i * 4 + k]); }
+  const ins = mx.map((v, k) => (v - mn[k]) >> 4); const hi = mx.map((v, k) => v - ins[k]), lo = mn.map((v, k) => v + ins[k]);
+  let c0 = p565(...hi), c1 = p565(...lo); if (c0 < c1) { [c0, c1] = [c1, c0]; } if (c0 === c1) { if (c0 > 0) c1 = c0 - 1; else c0 = 1; }
+  const e = v => [(v >> 11 & 31) * 255 / 31, (v >> 5 & 63) * 255 / 63, (v & 31) * 255 / 31], a = e(c0), b = e(c1), pal = [a, b, a.map((v, k) => (2 * v + b[k]) / 3), a.map((v, k) => (v + 2 * b[k]) / 3)];
+  let idx = 0; for (let i = 0; i < 16; i++) { let best = 0, bd = 1e9; for (let c = 0; c < 4; c++) { const d = (px[i * 4] - pal[c][0]) ** 2 + (px[i * 4 + 1] - pal[c][1]) ** 2 + (px[i * 4 + 2] - pal[c][2]) ** 2; if (d < bd) { bd = d; best = c; } } idx |= best << (2 * i); }
+  return [c0 & 255, c0 >> 8, c1 & 255, c1 >> 8, idx & 255, (idx >> 8) & 255, (idx >> 16) & 255, (idx >>> 24) & 255];
+}
+function encAlpha5(px) {
+  let mn = 255, mx = 0; for (let i = 0; i < 16; i++) { mn = Math.min(mn, px[i * 4 + 3]); mx = Math.max(mx, px[i * 4 + 3]); }
+  const pal = [mx, mn]; for (let k = 1; k < 7; k++) pal.push(((7 - k) * mx + k * mn) / 7); let bits = 0n;
+  for (let i = 0; i < 16; i++) { let best = 0, bd = 1e9; for (let c = 0; c < 8; c++) { const d = Math.abs(px[i * 4 + 3] - pal[c]); if (d < bd) { bd = d; best = c; } } bits |= BigInt(best) << BigInt(3 * i); }
+  const o = [mx, mn]; for (let k = 0; k < 6; k++) o.push(Number((bits >> BigInt(8 * k)) & 255n)); return o;
+}
+function encodeDXT(rgba, w, h, fmt) {
+  const bw = Math.max(1, (w + 3) >> 2), bh = Math.max(1, (h + 3) >> 2), bs = fmt === FOURCC.DXT1 ? 8 : 16, out = new Uint8Array(bw * bh * bs), px = new Uint8Array(64);
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+    for (let i = 0; i < 16; i++) { const x = Math.min(w - 1, bx * 4 + (i & 3)), y = Math.min(h - 1, by * 4 + (i >> 2)), s = (y * w + x) * 4; px.set(rgba.subarray(s, s + 4), i * 4); }
+    const o = (by * bw + bx) * bs; if (bs === 16) out.set(encAlpha5(px), o); out.set(encColor(px), o + (bs === 8 ? 0 : 8));
+  }
+  return out;
+}
+function rgbaChain(rgba, w, h, levels) { const out = [{ w, h, rgba }]; let cur = rgba, cw = w, ch = h; for (let l = 1; l < levels; l++) { const nw = Math.max(1, cw >> 1), nh = Math.max(1, ch >> 1), n = new Uint8Array(nw * nh * 4); for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) for (let c = 0; c < 4; c++) { const x0 = Math.min(2 * x, cw - 1), x1 = Math.min(2 * x + 1, cw - 1), y0 = Math.min(2 * y, ch - 1), y1 = Math.min(2 * y + 1, ch - 1); n[(y * nw + x) * 4 + c] = (cur[(y0 * cw + x0) * 4 + c] + cur[(y0 * cw + x1) * 4 + c] + cur[(y1 * cw + x0) * 4 + c] + cur[(y1 * cw + x1) * 4 + c] + 2) >> 2; } out.push({ w: nw, h: nh, rgba: n }); cur = n; cw = nw; ch = nh; } return out; }
+
+/* ---- DDS read/write for any of the four formats ---- */
+function ddsOut(fmt, w, h, mips, body) {
+  const u = new Uint8Array(128 + body.length), f = (p, v) => wr(u, p, v);
+  f(0, 0x20534444); f(4, 124); f(12, h); f(16, w); f(28, mips); f(76, 32); f(108, 0x401008); f(88, 32);
+  if (fmt === 0x15) { f(8, 0x2100F); f(20, w * 4); f(80, 0x41); f(92, 0xff0000); f(96, 0xff00); f(100, 0xff); f(104, 0xff000000); }
+  else { f(8, 0xA1007); f(20, lvlSize(fmt, w, h)); f(80, 4); f(84, fmt); f(88, 0); }
+  u.set(body, 128); return u;
+}
+function ddsIn(u) {  // -> {fmt,w,h,mips,body}
+  if (u.length < 128 || rd(u, 0) !== 0x20534444) throw new Error('Not a DDS file.');
+  const h = rd(u, 12), w = rd(u, 16), mips = Math.max(1, rd(u, 28)), pf = rd(u, 80), fcc = rd(u, 84), bits = rd(u, 88);
+  let fmt; if (pf & 4) { fmt = fcc; if (![FOURCC.DXT1, FOURCC.DXT3, FOURCC.DXT5].includes(fmt)) throw new Error('Unsupported DDS compression ' + hex(fcc) + ' (use DXT1, DXT3, DXT5 or uncompressed 32-bit).'); }
+  else if ((pf & 0x40) && bits === 32 && rd(u, 92) === 0xff0000 && rd(u, 96) === 0xff00 && rd(u, 100) === 0xff) fmt = 0x15;
+  else throw new Error('Unsupported DDS pixel format. Use DXT1/3/5 or uncompressed 32-bit BGRA.');
+  const need = texBytes(fmt, w, h, mips); if (u.length < 128 + need) throw new Error('DDS is truncated (needs ' + need + ' bytes of pixels).');
+  return { fmt, w, h, mips, body: u.slice(128, 128 + need) };
+}
+
+/* ---- resource package (.res) ---- */
+function resPack(r) { const enc = new TextEncoder(), nm = enc.encode(r.name), parts = [], hd = new Uint8Array(16 + nm.length + 8 * r.chunks.length); hd.set(enc.encode('IFFR')); wr(hd, 4, 1); hd.set(enc.encode((r.type + '    ').slice(0, 4)), 8); wr(hd, 12, nm.length); hd.set(nm, 16); let p = 16 + nm.length; for (const c of r.chunks) { wr(hd, p, c.align); wr(hd, p + 4, c.data.length); p += 8; } parts.push(hd); for (const c of r.chunks) parts.push(c.data); return concat(parts); }
+/* resUnpack: np = number of pools of the resource being replaced (hair_custom has 1) */
+function resUnpack(u, np) { if (String.fromCharCode(...u.subarray(0, 4)) !== 'IFFR') throw new Error('Not a .res package.'); const type = String.fromCharCode(...u.subarray(8, 12)).trim(), nl = rd(u, 12); let p = 16 + nl; const meta = []; for (let i = 0; i < np; i++) { meta.push({ align: rd(u, p), size: rd(u, p + 4) }); p += 8; } const total = meta.reduce((a, m) => a + m.size, 0); if (p + total !== u.length) throw new Error('This .res package does not fit a resource with ' + np + ' pool(s) (its sizes add up to ' + (p + total) + ' bytes but the file is ' + u.length + ').'); const chunks = meta.map(m => { const d = u.slice(p, p + m.size); p += m.size; return { align: m.align, data: d }; }); return { type, chunks }; }
+
+/* ---- texture replacement ---- */
+function newTexture(r, src) {  // src: {fmt,w,h,mips,body}
+  const h = new Uint8Array(r.chunks[0].data); wr(h, 8, src.fmt); wr(h, 0x1c, src.fmt); wr16(h, 0x68, src.w); wr16(h, 0x6a, src.h); setMips(h, src.mips);
+  return [{ align: r.chunks[0].align, data: h }, { align: r.chunks[1].align, data: src.body }];
+}
+function textureFromImage(r, rgba, w, h) {
+  const fmt = r.tex ? r.tex.fmt : FOURCC.DXT5, levels = Math.floor(Math.log2(Math.max(w, h))) + 1, ch = rgbaChain(rgba, w, h, levels), parts = ch.map(l => fmt === 0x15 ? genBody(l.rgba, l.w, l.h).subarray(0, l.w * l.h * 4) : encodeDXT(l.rgba, l.w, l.h, fmt));
+  return { fmt, w, h, mips: levels, body: concat(parts) };
+}
+
+/* ===== SCNE head/hair model: detect, export (N2KM/OBJ), same-topology import ===== */
+const s16 = (u, p) => { const v = u[p] | (u[p + 1] << 8); return v & 0x8000 ? v - 0x10000 : v; };
+/* ---- Head layout, as read from the data itself (verified on stock heads and on re-built 14-mesh heads):
+   DRAM: a table of 0x40-byte mesh records (+0x00 vertex count, +0x18>>16 triangle count, +0x0c bit mask 1<<i,
+         +0x2c/+0x30 = start/length (in 16-bit indices) of the NEXT mesh's strip), then a table of 0x20-byte records whose
+         fields at +0x08/+0x0c/+0x10 hold 128*n, 8*n and 8*firstVertex of each mesh, then one 8-byte (x,y,z,w) position per vertex.
+   VRAM: 16-bit triangle-strip indices (the index values are positions in the vertex stream), 28-byte vertex rows
+         (normal, UV at +8/+10, ...) in the same vertex order. ---- */
+function modelProbe(p0) {
+  const n0 = p0.length - 3; let rb = -1, K = 0;
+  for (let b = 0; b < n0 - 0x100; b += 4) {
+    if (rd(p0, b + 0xc) !== 1 || rd(p0, b + 0x4c) !== 2 || rd(p0, b + 0x8c) !== 4 || rd(p0, b + 0xcc) !== 8) continue;
+    let k = 0; while (b + 0x40 * k + 0x40 <= p0.length && rd(p0, b + 0x40 * k + 0xc) === (1 << k) && k < 31) k++;
+    if (k >= 4) { rb = b; K = k; break; }
+  }
+  if (rb < 0) return null;
+  const meshes = []; let V = 0;
+  for (let i = 0; i < K; i++) { const b = rb + 0x40 * i, n = rd(p0, b), faces = rd(p0, b + 0x18) >>> 16; meshes.push({ n, faces, vstart: V }); V += n; }
+  return { recBase: rb, K, V, meshes };
+}
+function stripTris(s) { const t = []; for (let k = 0; k < s.length - 2; k++) { const a = s[k], b = s[k + 1], c = s[k + 2]; if (a === b || b === c || a === c) continue; t.push(k & 1 ? [a, c, b] : [a, b, c]); } return t; }
+function runOk(p1, byteOff, len, lo, hi, faces) {   // does this index run decode to exactly `faces` triangles inside [lo,hi)?
+  if (byteOff < 0 || len < 3 || byteOff + 2 * len > p1.length || (byteOff & 1)) return false;
+  let tris = 0, a = 0, b = 0;
+  for (let k = 0; k < len; k++) { const x = p1[byteOff + 2 * k] | (p1[byteOff + 2 * k + 1] << 8); if (x < lo || x >= hi) return false; if (k >= 2 && a !== b && b !== x && a !== x) tris++; a = b; b = x; }
+  return tris === faces;
+}
+function modelDetect(p0, p1) {
+  const pr = modelProbe(p0); if (!pr) return { ok: false, error: 'No mesh record table found in this model.' };
+  const { recBase: rb, K } = pr, meshes = pr.meshes, V = pr.V;
+  for (let i = 0; i < K; i++) { const m = meshes[i]; if (!m.n || m.n > 65535 || !m.faces) return { ok: false, error: 'Mesh record ' + i + ' looks invalid.' }; }
+  // vertex stream start of every mesh (0x20-byte records after the mesh table)
+  const tEnd = rb + 0x40 * K; let rp = -1;
+  for (let p = tEnd; p + 0x20 * K <= p0.length && p < tEnd + 0x1000; p += 4) {
+    if (rd(p0, p + 8) !== meshes[0].n * 128 || rd(p0, p + 12) !== meshes[0].n * 8 || rd(p0, p + 16) !== 0 || rd(p0, p + 20) !== 0) continue;
+    let good = true; for (let j = 0; j < K && good; j++) { const q = p + 0x20 * j; good = rd(p0, q + 8) === 128 * meshes[j].n && rd(p0, q + 12) === 8 * meshes[j].n && rd(p0, q + 16) === rd(p0, q + 20) && rd(p0, q + 16) % 8 === 0; }
+    if (good) { rp = p; break; }
+  }
+  if (rp < 0) return { ok: false, error: 'The per-mesh vertex-stream records were not found after the mesh table.' };
+  let S = 0; for (let j = 0; j < K; j++) { meshes[j].vstart = rd(p0, rp + 0x20 * j + 16) / 8; S = Math.max(S, meshes[j].vstart + meshes[j].n); }
+  for (let a = 0; a < K; a++) for (let b = a + 1; b < K; b++) if (meshes[a].vstart < meshes[b].vstart + meshes[b].n && meshes[b].vstart < meshes[a].vstart + meshes[a].n) return { ok: false, error: 'Meshes ' + a + ' and ' + b + ' overlap in the vertex stream.' };
+  // index runs: start/length of mesh j are stored in the record of mesh j-1 (mesh 0: start 0, length in record 0)
+  for (let j = 0; j < K; j++) { const st = j === 0 ? 0 : rd(p0, rb + 0x40 * (j - 1) + 0x2c), ln = j === 0 ? rd(p0, rb + 0x2c) : rd(p0, rb + 0x40 * (j - 1) + 0x30); meshes[j].stripStart = st; meshes[j].stripLen = ln; }
+  // runs that sit at the start of the pool (stock layout); the rest were moved behind the vertex rows by the editor that re-built the head
+  const tail = []; let idxEnd = 0;
+  for (let j = 0; j < K; j++) { const m = meshes[j]; if (runOk(p1, 2 * m.stripStart, m.stripLen, m.vstart, m.vstart + m.n, m.faces)) { m.stripByte = 2 * m.stripStart; idxEnd = Math.max(idxEnd, m.stripStart + m.stripLen); } else tail.push(j); }
+  if (tail.length) {
+    const tot = tail.reduce((a, j) => a + meshes[j].stripLen, 0); let found = false;
+    for (let d = 0; d <= 512 && !found; d += 2) for (const sgn of d ? [-1, 1] : [1]) {
+      let off = p1.length - 2 * tot + sgn * d, good = off >= 0; const offs = [];
+      for (const j of tail) { const m = meshes[j]; if (!good) break; if (!runOk(p1, off, m.stripLen, m.vstart, m.vstart + m.n, m.faces)) good = false; offs.push(off); off += 2 * m.stripLen; }
+      if (good) { tail.forEach((j, k) => meshes[j].stripByte = offs[k]); found = true; break; }
+    }
+    if (!found) return { ok: false, error: 'Triangle data of mesh ' + tail[0] + ' was not found where the mesh records say it should be (it does not decode to the ' + meshes[tail[0]].faces + ' faces the record declares).' };
+  }
+  // vertex rows (28 bytes each): the first position where the leading rows all have unit-length normals and UVs inside 0..1
+  const rowsOk = o => { const l = Math.hypot(s16(p1, o), s16(p1, o + 2), s16(p1, o + 4)) / 32767, u = s16(p1, o + 8) / 32767, w = s16(p1, o + 10) / 32767; return l > 0.985 && l < 1.015 && u > -0.002 && u < 1.002 && w > -0.002 && w < 1.002; };
+  const NR = Math.min(S, 600), from = 2 * idxEnd; let rowBase = -1;
+  for (let s = from; s + 28 * NR <= p1.length && s < from + 131072; s += 2) { let c = 0; for (let r = 0; r < NR; r++) { if (rowsOk(s + r * 28)) c++; else break; } if (c === NR) { rowBase = s; break; } }
+  if (rowBase < 0) return { ok: false, error: 'Vertex rows (28 bytes each) were not recognised.' };
+  // position stream: 8-byte entries (x,y,z,w) with |w| == 32767; the run that covers the whole vertex stream
+  const runs = [];
+  for (let a = 0; a < 8; a += 2) { let run = 0, st = 0; for (let o = a; o + 8 <= p0.length + 8; o += 8) { const w = o + 8 <= p0.length ? Math.abs(s16(p0, o + 6)) : 0; if (w === 32767) { if (!run) st = o; run++; } else { if (run >= 100) runs.push({ st, len: run }); run = 0; } } }
+  const main = runs.find(r => r.len >= S);
+  if (!main) return { ok: false, error: 'Position table not recognised (no run of ' + S + ' positions).' };
+  const mir = []; for (const r of runs) { if (r === main) continue; let same = true; for (let k = 0; k < r.len * 8 && same; k++) if (p0[r.st + k] !== p0[main.st + k]) same = false; if (same) mir.push({ base: r.st, len: r.len }); }
+  const info = { ok: true, recBase: rb, K, V, S, meshes, rowBase, posBase: main.st, mirrors: mir, idxEnd, relocated: tail.length > 0 };
+  // sanity: with rows matched to vertices correctly, triangle corners have nearby UVs far more often than when the rows are shifted by one vertex
+  const cont = sh => { let near = 0, tot = 0; for (const m of meshes) {
+    const st = []; for (let k = 0; k < m.stripLen; k++) st.push(p1[m.stripByte + 2 * k] | (p1[m.stripByte + 2 * k + 1] << 8)); const tr = stripTris(st), step = Math.max(1, Math.floor(tr.length / 200));
+    for (let t = 0; t < tr.length; t += step) { const uvs = tr[t].map(g => [s16(p1, rowBase + (g + sh) * 28 + 8) / 32767, s16(p1, rowBase + (g + sh) * 28 + 10) / 32767]); let d = 0; for (let i = 0; i < 3; i++) { const q = uvs[i], r = uvs[(i + 1) % 3]; d = Math.max(d, Math.hypot(q[0] - r[0], q[1] - r[1])); } tot++; if (d < 0.25) near++; } } return tot ? near / tot : 0; };
+  info.uvContinuity = cont(0); const shifted = cont(1);
+  if (info.uvContinuity < shifted + 0.08) return { ok: false, error: 'Vertex rows do not line up with the triangles (UV continuity ' + Math.round(100 * info.uvContinuity) + '% vs ' + Math.round(100 * shifted) + '% when shifted).' };
+  return info;
+}
+function modelExport(info, p0, p1) {
+  const out = [];
+  for (let mi = 0; mi < info.K; mi++) {
+    const m = info.meshes[mi], pos = [], uv = [];
+    for (let i = 0; i < m.n; i++) { const g = m.vstart + i, po = info.posBase + g * 8, ro = info.rowBase + g * 28; pos.push([s16(p0, po) / 256, s16(p0, po + 2) / 256, s16(p0, po + 4) / 256]); uv.push([s16(p1, ro + 8) / 32767, 1 - s16(p1, ro + 10) / 32767]); }
+    const strip = []; for (let k = 0; k < m.stripLen; k++) strip.push((p1[m.stripByte + 2 * k] | (p1[m.stripByte + 2 * k + 1] << 8)) - m.vstart);
+    out.push({ name: '0-' + mi, pos, uv, tris: stripTris(strip) });
+  }
+  return out;
+}
+
+function toN2KM(meshes) {
+  const enc = new TextEncoder(); let size = 12; for (const m of meshes) size += 12 + m.pos.length * 20 + 4 + m.tris.length * 6;
+  const o = new Uint8Array(size), dv = new DataView(o.buffer); o.set(enc.encode('2KM\0')); dv.setUint32(4, meshes.length, true); dv.setUint32(8, 20, true); let p = 12;
+  for (const m of meshes) { o.set(enc.encode(m.name.slice(0, 3)), p); dv.setUint32(p + 4, 0, true); dv.setUint32(p + 8, m.pos.length, true); p += 12;
+    for (let i = 0; i < m.pos.length; i++) { for (let k = 0; k < 3; k++) dv.setFloat32(p + 4 * k, m.pos[i][k], true); dv.setFloat32(p + 12, m.uv[i][0], true); dv.setFloat32(p + 16, m.uv[i][1], true); p += 20; }
+    dv.setUint32(p, m.tris.length, true); p += 4; for (const t of m.tris) for (const x of t) { dv.setUint16(p, x, true); p += 2; } }
+  return o;
+}
+function toOBJ(meshes, name) {
+  let s = '# exported by IFF Explorer\n', base = 1;
+  for (const m of meshes) { s += 'o ' + m.name + '\n'; for (const p of m.pos) s += 'v ' + p[0].toFixed(5) + ' ' + p[1].toFixed(5) + ' ' + p[2].toFixed(5) + '\n'; for (const t of m.uv) s += 'vt ' + t[0].toFixed(6) + ' ' + t[1].toFixed(6) + '\n';
+    for (const t of m.tris) s += 'f ' + t.map(i => (i + base) + '/' + (i + base)).join(' ') + '\n'; base += m.pos.length; }
+  return new TextEncoder().encode(s);
+}
+function fromOBJ(text) {
+  const ms = []; let cur = null, vo = 0, to = 0, vbase = 0, tbase = 0; const V = [], T = [];
+  for (const line of text.split(/\r?\n/)) { const t = line.trim().split(/\s+/);
+    if (t[0] === 'o' || t[0] === 'g') { cur = { name: t[1] || ('0-' + ms.length), pos: [], uv: [], tris: [], vb: V.length, tb: T.length }; ms.push(cur); }
+    else if (t[0] === 'v') V.push([+t[1], +t[2], +t[3]]); else if (t[0] === 'vt') T.push([+t[1], +t[2]]);
+    else if (t[0] === 'f' && cur) { const ix = t.slice(1).map(s => s.split('/').map(x => x ? parseInt(x, 10) : NaN)); for (let k = 1; k + 1 < ix.length; k++) cur.tris.push([ix[0], ix[k], ix[k + 1]]); } }
+  for (const m of ms) { const used = new Map(); const mapv = r => { const key = r[0] + '/' + (r[1] || 0); if (!used.has(key)) { used.set(key, m.pos.length); m.pos.push(V[r[0] - 1]); m.uv.push(r[1] ? T[r[1] - 1] : [0, 0]); } return used.get(key); }; m.tris = m.tris.map(t => t.map(mapv)); }
+  return ms;
+}
+/* ---- N2KM reader: strict, bounds-checked. Layout is the one this tool has always written:
+   "2KM\0", u32 mesh count, u32 vertex stride (20), then per mesh: 4-byte name, u32 (0), u32 vertex count,
+   vertices (x,y,z,u,v as float32), u32 triangle count, triangles (3 x u16 indices). ---- */
+function fromN2KM(u) {
+  const bad = m => { throw new Error('Not a valid N2KM file: ' + m); };
+  if (u.length < 12) bad('file is only ' + u.length + ' bytes.');
+  if (u[0] !== 0x32 || u[1] !== 0x4b || u[2] !== 0x4d) bad('it does not start with the "2KM" signature (found ' + Array.from(u.subarray(0, 4)).map(b => b.toString(16).padStart(2, '0')).join(' ') + ').');
+  const dv = new DataView(u.buffer, u.byteOffset, u.byteLength), cnt = dv.getUint32(4, true), stride = dv.getUint32(8, true), warnings = [];
+  if (stride !== 20) bad('vertex size is ' + stride + ' bytes, this tool only knows 20 (3 position floats + 2 UV floats).');
+  if (cnt < 1 || cnt > 64) bad('mesh count ' + cnt + ' is not plausible.');
+  let p = 12; const ms = [];
+  for (let i = 0; i < cnt; i++) {
+    if (p + 12 > u.length) bad('file ends inside the header of mesh ' + i + '.');
+    const name = String.fromCharCode(...u.subarray(p, p + 4)).replace(/\0.*$/, ''), flag = dv.getUint32(p + 4, true), n = dv.getUint32(p + 8, true); p += 12;
+    if (flag !== 0) warnings.push('mesh ' + i + ': unknown header field is ' + flag + ' (expected 0); ignored.');
+    if (n < 1 || n > 65535) bad('mesh ' + i + ' declares ' + n + ' vertices.');
+    if (p + n * 20 + 4 > u.length) bad('file ends inside the vertices of mesh ' + i + ' (' + name + ').');
+    const pos = [], uv = [];
+    for (let k = 0; k < n; k++) {
+      const x = dv.getFloat32(p, true), y = dv.getFloat32(p + 4, true), z = dv.getFloat32(p + 8, true), a = dv.getFloat32(p + 12, true), b = dv.getFloat32(p + 16, true);
+      if (![x, y, z, a, b].every(Number.isFinite)) bad('mesh ' + i + ' vertex ' + k + ' contains NaN/Infinity.');
+      pos.push([x, y, z]); uv.push([a, b]); p += 20;
+    }
+    const nf = dv.getUint32(p, true); p += 4;
+    if (p + nf * 6 > u.length) bad('file ends inside the triangles of mesh ' + i + ' (' + name + ').');
+    const tris = [];
+    for (let k = 0; k < nf; k++) {
+      const t = [dv.getUint16(p, true), dv.getUint16(p + 2, true), dv.getUint16(p + 4, true)];
+      if (t[0] >= n || t[1] >= n || t[2] >= n) bad('mesh ' + i + ' triangle ' + k + ' uses vertex index ' + Math.max(...t) + ' but the mesh only has ' + n + ' vertices.');
+      tris.push(t); p += 6;
+    }
+    ms.push({ name, pos, uv, tris });
+  }
+  if (p !== u.length) warnings.push((u.length - p) + ' extra byte(s) after the last mesh were ignored.');
+  ms.warnings = warnings; return ms;
+}
+
+/* ---- helpers shared by import, export check and the inspector ---- */
+function triKeys(tris) {            // order-independent signature of a triangle list; rotation of a triangle does not matter, winding does
+  const m = new Map();
+  for (const t of tris) { let a = t[0], b = t[1], c = t[2]; if (b < a && b <= c) { [a, b, c] = [b, c, a]; } else if (c < a && c < b) { [a, b, c] = [c, a, b]; } const k = a + ',' + b + ',' + c; m.set(k, (m.get(k) || 0) + 1); }
+  return m;
+}
+function sameTris(A, B) { const ka = triKeys(A), kb = triKeys(B); if (ka.size !== kb.size) return false; for (const [k, v] of ka) if (kb.get(k) !== v) return false; return true; }
+function flipTris(T) { return T.map(t => [t[0], t[2], t[1]]); }
+function meshStats(m) {
+  const mn = [1e30, 1e30, 1e30], mx = [-1e30, -1e30, -1e30], uvmn = [1e30, 1e30], uvmx = [-1e30, -1e30];
+  for (const p of m.pos) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p[k]); mx[k] = Math.max(mx[k], p[k]); }
+  for (const p of m.uv) for (let k = 0; k < 2; k++) { uvmn[k] = Math.min(uvmn[k], p[k]); uvmx[k] = Math.max(uvmx[k], p[k]); }
+  return { mn, mx, uvmn, uvmx };
+}
+const f2 = v => (Math.round(v * 1000) / 1000).toString();
+function describeMeshes(ms) {
+  let o = 'mesh  name  vertices  triangles  position min -> max                         UV min -> max\n';
+  ms.forEach((m, i) => { const s = meshStats(m); o += String(i).padEnd(6) + (m.name || '-').padEnd(6) + String(m.pos.length).padEnd(10) + String(m.tris.length).padEnd(11) + ('(' + s.mn.map(f2).join(', ') + ') -> (' + s.mx.map(f2).join(', ') + ')').padEnd(44) + '(' + s.uvmn.map(f2).join(', ') + ') -> (' + s.uvmx.map(f2).join(', ') + ')\n'; });
+  const V = ms.reduce((a, m) => a + m.pos.length, 0), T = ms.reduce((a, m) => a + m.tris.length, 0);
+  return o + 'total: ' + ms.length + ' meshes, ' + V + ' vertices, ' + T + ' triangles';
+}
+/* Compare two mesh lists (e.g. exported file vs the model in the IFF). tol* are the quantisation steps of the IFF storage. */
+function compareMeshes(A, B, tolPos, tolUv) {
+  const diffs = [];
+  if (A.length !== B.length) { diffs.push('mesh count ' + A.length + ' vs ' + B.length); return diffs; }
+  for (let i = 0; i < A.length; i++) {
+    const a = A[i], b = B[i];
+    if (a.pos.length !== b.pos.length) { diffs.push('mesh ' + i + ': vertex count ' + a.pos.length + ' vs ' + b.pos.length); continue; }
+    let dp = 0, du = 0; for (let k = 0; k < a.pos.length; k++) { for (let c = 0; c < 3; c++) dp = Math.max(dp, Math.abs(a.pos[k][c] - b.pos[k][c])); for (let c = 0; c < 2; c++) du = Math.max(du, Math.abs(a.uv[k][c] - b.uv[k][c])); }
+    if (dp > tolPos) diffs.push('mesh ' + i + ': positions differ by up to ' + dp.toFixed(5));
+    if (du > tolUv) diffs.push('mesh ' + i + ': UVs differ by up to ' + du.toFixed(6));
+    if (!sameTris(a.tris, b.tris)) diffs.push('mesh ' + i + ': triangle lists differ');
+    if (a.name.slice(0, 3) !== b.name.slice(0, 3)) diffs.push('mesh ' + i + ': name "' + a.name + '" vs "' + b.name + '"');   // the N2KM name field keeps 3 characters
+  }
+  return diffs;
+}
+
+/* ---- import: replaces positions and UVs of an existing head. It never changes the number of vertices, so every
+   table inside the SCNE that depends on vertex counts or triangle strips stays valid. ---- */
+function modelImport(info, p0, p1, meshes, opts) {
+  opts = opts || {};
+  const cur = modelExport(info, p0, p1), problems = [], notes = [];
+  if (meshes.length !== info.K) throw new Error('The N2KM has ' + meshes.length + ' meshes but this hihead has ' + info.K + '.\nChanging the mesh count (or any vertex count) means rebuilding the SCNE index tables, strips and vertex streams. That layout is not documented and this tool does not guess it, so the import was stopped and nothing was changed.');
+  for (let mi = 0; mi < info.K; mi++) if (meshes[mi].pos.length !== info.meshes[mi].n) problems.push('mesh ' + mi + ': N2KM has ' + meshes[mi].pos.length + ' vertices, hihead needs ' + info.meshes[mi].n);
+  if (problems.length) throw new Error('Vertex counts do not match this hihead:\n' + problems.join('\n') + '\n\nThe model was NOT imported. Vertex-count changes would need the SCNE index tables rebuilt, which this tool does not do (no nearest-vertex remapping or other guessing is attempted). Re-export your model from the hihead\'s own N2KM (same topology), or transplant a whole hihead with the .res / DRAM+VRAM import.');
+  for (let mi = 0; mi < info.K; mi++) {
+    const x = meshes[mi];
+    if (!sameTris(x.tris, cur[mi].tris)) {
+      if (sameTris(flipTris(x.tris), cur[mi].tris)) problems.push('mesh ' + mi + ': triangles have reversed winding compared with the hihead');
+      else problems.push('mesh ' + mi + ': triangle connectivity differs from the hihead (' + x.tris.length + ' vs ' + cur[mi].tris.length + ' triangles)');
+    }
+    if (x.name && cur[mi].name && x.name.slice(0, 3) !== cur[mi].name.slice(0, 3)) notes.push('mesh ' + mi + ' is named "' + x.name + '" in the N2KM but "' + cur[mi].name + '" in the hihead; matched by order.');
+  }
+  if (problems.length && !opts.keepTriangles) throw new Error('The N2KM has the right vertex counts but a different face structure:\n' + problems.join('\n') + '\n\nApplying its positions/UVs to the existing triangles would scramble the surface, so nothing was imported. If you really want that (for example the model was only moved/sculpted but re-triangulated by another program), tick "Keep the hihead\'s triangles" and import again.');
+  if (problems.length) notes.push('Triangle data of the N2KM was ignored (option "Keep the hihead\'s triangles"): ' + problems.length + ' mesh(es) differ.');
+  const q0 = new Uint8Array(p0), q1 = new Uint8Array(p1), range = []; let rangeCount = 0;
+  const oor = msg => { rangeCount++; if (range.length < 5) range.push(msg); };
+  for (let mi = 0; mi < info.K; mi++) {
+    const m = info.meshes[mi], x = meshes[mi];
+    for (let i = 0; i < m.n; i++) {
+      const g = m.vstart + i, po = info.posBase + g * 8, ro = info.rowBase + g * 28;
+      for (let k = 0; k < 3; k++) { const v = Math.round(x.pos[i][k] * 256); if (v < -32768 || v > 32767) { oor('mesh ' + mi + ' vertex ' + i + ' axis ' + 'xyz'[k] + ' = ' + x.pos[i][k].toFixed(3)); continue; } q0[po + 2 * k] = v & 255; q0[po + 2 * k + 1] = (v >> 8) & 255; }
+      const uu = x.uv[i][0], vv = 1 - x.uv[i][1];
+      if (uu < -1.0001 || uu > 1.0001 || vv < -1.0001 || vv > 1.0001) { oor('mesh ' + mi + ' vertex ' + i + ' UV = (' + x.uv[i][0].toFixed(4) + ', ' + x.uv[i][1].toFixed(4) + ')'); continue; }
+      const u = Math.round(Math.min(1, Math.max(-1, uu)) * 32767), v = Math.round(Math.min(1, Math.max(-1, vv)) * 32767);
+      q1[ro + 8] = u & 255; q1[ro + 9] = (u >> 8) & 255; q1[ro + 10] = v & 255; q1[ro + 11] = (v >> 8) & 255;
+    }
+  }
+  // some re-built heads keep a second copy of the first part of the position table; keep the copies identical
+  for (const mr of info.mirrors || []) for (let k = 0; k < mr.len; k++) for (let b = 0; b < 8; b++) q0[mr.base + k * 8 + b] = q0[info.posBase + k * 8 + b];
+  if (rangeCount) throw new Error('Some values cannot be stored in this head format (positions must be within -128..+127.99 units, U within -1..1 and V within 0..2):\n' + range.join('\n') + (rangeCount > range.length ? '\n... ' + rangeCount + ' value(s) out of range in total' : '') + '\n\nNothing was imported (values are never silently clamped).');
+  // read the result back through the normal export path and make sure it says what was imported
+  const back = modelExport(info, q0, q1), diffs = compareMeshes(meshes.map((m, i) => ({ name: back[i].name, pos: m.pos, uv: m.uv, tris: back[i].tris })), back, 1 / 256 + 1e-6, 1 / 32767 + 1e-6);
+  if (diffs.length) throw new Error('Self-check after import failed:\n' + diffs.join('\n'));
+  return { p0: q0, p1: q1, notes };
+}
+
+if (false) module.exports = { modelDetect, modelExport, modelImport, toN2KM, fromN2KM, toOBJ, fromOBJ, stripTris };
+
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+let set=null,P=null,edits=[],iffU=null,cdfU=null,files={iff:null,cdf:null},items=[],outSize=256;
+const SIZES=[16,32,64,128,256,512,1024,2048,4096];
+const msg=(el,c,t)=>{el.innerHTML='';if(t){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;el.appendChild(d);}};
+function save(name,data,type){const b=data instanceof Blob?data:new Blob([data],{type:type||'application/octet-stream'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);}
+const num=s=>{s=String(s).trim();return /^0x/i.test(s)?parseInt(s,16):parseInt(s,10);};
+const nm=i=>set.names[i]?set.names[i].replace('_color',''):'slot'+i;
+
+function ddsFile(w,h,body){
+  const u=new Uint8Array(128+body.length),f=(p,v)=>wr(u,p,v);
+  f(0,0x20534444);f(4,124);f(8,0x2100F);f(12,h);f(16,w);f(20,w*4);f(28,mipCount(w,h));
+  f(76,32);f(80,0x41);f(88,32);f(92,0xff0000);f(96,0xff00);f(100,0xff);f(104,0xff000000);f(108,0x401008);
+  u.set(body,128);return u;
+}
+function pngOf(rgba,w,h){return new Promise(r=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer,rgba.byteOffset,rgba.length),w,h),0,0);c.toBlob(r,'image/png');});}
+function thumb(rgba,w,h){const s=resizeRGBA(rgba,w,h,72,72),c=document.createElement('canvas');c.width=c.height=72;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(s.buffer,s.byteOffset,s.length),72,72),0,0);return c;}
+async function readItem(file){const buf=new Uint8Array(await file.arrayBuffer());let it;
+  if(/\.dds$/i.test(file.name))it=parseDDS(buf);else{const bmp=await createImageBitmap(file),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0);const d=x.getImageData(0,0,bmp.width,bmp.height);it={w:bmp.width,h:bmp.height,rgba:new Uint8Array(d.data.buffer.slice(0)),body:null};}
+  it.name=file.name;return it;}
+
+function hexdump(u,max){let o='';const n=Math.min(u.length,max);for(let p=0;p<n;p+=16){let h='',a='';for(let k=0;k<16&&p+k<n;k++){const b=u[p+k];h+=b.toString(16).padStart(2,'0')+' ';a+=b>=32&&b<127?String.fromCharCode(b):'.';}o+=p.toString(16).padStart(5,'0')+': '+h.padEnd(48)+a+'\n';}return o+(u.length>max?'... ('+(u.length-max)+' more bytes)\n':'');}
+function strings(u){const out=[];let s='',st=0;for(let i=0;i<=u.length;i++){const b=i<u.length?u[i]:0;if(b>=32&&b<127){if(!s)st=i;s+=String.fromCharCode(b);}else{if(s.length>=4)out.push(hex(st)+'  ascii  '+s);s='';}}
+  for(const off of [0,1]){s='';for(let i=off;i<=u.length-1;i+=2){const c=i<u.length-1?u[i]|(u[i+1]<<8):0;if(c>=32&&c<127){if(!s)st=i;s+=String.fromCharCode(c);}else{if(s.length>=4)out.push(hex(st)+'  utf16  '+s);s='';}}}
+  return out.sort((a,b)=>parseInt(a,16)-parseInt(b,16));}
+function structure(){
+  let t='';const el=$('struct');el.innerHTML='';
+  const add=(h,body)=>{const d=document.createElement('div');d.innerHTML='<b></b>';d.firstChild.textContent=h;const p=document.createElement('pre');p.textContent=body;el.appendChild(d);el.appendChild(p);};
+  if(P){let o='layout: self-contained, '+P.npools+' compressed pools\nheader size '+hex(P.hdr)+', compressed data ends at '+hex(P.dataEnd)+'\ncomment in header: '+P.comment+'\npool sizes: '+P.pools.map((q,i)=>i+'='+q.length+' bytes (compressed '+P.blocks[i].csz+')').join(', ')+'\n\nresources (hash, type hash, pool offsets, sizes):\n';P.res.forEach((r,i)=>{o+='  '+i+' '+r.name+' ['+r.type+'] hash '+hex(r.hash)+' typehash '+hex(r.typeHash)+' '+r.chunks.map((c,p)=>'pool'+p+' '+hex(c.off)+'+'+hex(c.size)+' align '+c.align).join(' | ')+'\n';});const d=document.createElement('div');d.innerHTML='<b>Self-contained layout</b>';const pp=document.createElement('pre');pp.textContent=o;el.appendChild(d);el.appendChild(pp);}
+  if(iffU){const m=rd(iffU,0);let o='size '+iffU.length+' bytes\nmagic (first 4 bytes) '+hex(m)+'\n';
+    if(set){o+='texture size field: '+hex(set.S)+'\nresources: '+set.n+'\nreferenced .cdf: '+(set.cdfName||'?')+'\nhash table at 0x60 -> index map: '+set.idxMap.join(', ')+'\n';
+      o+='offset/size table at '+hex(0x60+20*set.n)+':\n';for(let i=0;i<set.n;i++)o+='  '+i+': offset '+hex(i*set.S)+', size '+hex(set.S)+'\n';
+      o+='slot to name (my best reading): '+set.names.map((n,i)=>i+'='+n).join(', ')+'\n';}
+    else o+='Not the known texture-index layout, showing raw view only.\n';
+    add('Summary',o);add('Strings found',strings(iffU).join('\n')||'none');add('Hex dump of the .iff',hexdump(iffU,4096));}
+  if(cdfU&&set){let o='';for(let i=0;i<set.n;i++){const h=cdfU.subarray(i*set.S,i*set.S+HDR);o+='chunk '+i+' header: hash '+hex(rd(h,0))+', format '+hex(rd(h,8))+', '+rd16(h,0x68)+'x'+rd16(h,0x6a)+'\n';}add('.cdf chunks',o);add('First chunk header (240 bytes)',hexdump(cdfU.subarray(0,HDR),HDR));}
+  else if(cdfU)add('.cdf (first 256 bytes)',hexdump(cdfU,256));
+}
+
+$('fIn').addEventListener('change',async e=>{
+  for(const f of e.target.files){if(/\.iff$/i.test(f.name))files.iff=f;else if(/\.cdf$/i.test(f.name))files.cdf=f;}
+  e.target.value='';$('pick').textContent='.iff: '+(files.iff?files.iff.name:'none')+'  |  .cdf: '+(files.cdf?files.cdf.name:'none');
+  if(!files.iff&&!files.cdf)return;
+  iffU=files.iff?new Uint8Array(await files.iff.arrayBuffer()):null;cdfU=files.cdf?new Uint8Array(await files.cdf.arrayBuffer()):null;
+  set=null;P=null;edits=[];items=[];$('res').classList.add('hide');$('emb').classList.add('hide');msg($('loadMsg'),'','');
+  let tried='';
+  if(iffU&&cdfU){const r=parseSet(iffU,cdfU);
+    if(r.ok){set=r;items=new Array(set.n).fill(null);outSize=set.slots[0].w;
+      const sel=$('size');sel.innerHTML='';[...new Set([...SIZES,outSize])].sort((a,b)=>a-b).forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s+'x'+s+(s===outSize?' (current)':'');if(s===outSize)o.selected=true;sel.appendChild(o);});
+      $('res').classList.remove('hide');msg($('loadMsg'),'ok','Opened (external .cdf layout): '+set.n+' resources, '+set.slots[0].w+'x'+set.slots[0].h+' each.'+(set.cdfName&&files.cdf&&set.cdfName.toLowerCase()!==files.cdf.name.toLowerCase()?'\nNote: the .iff expects the .cdf to be named '+set.cdfName+'.':''));render();}
+    else tried=r.error;}
+  if(!set&&iffU){try{const e=await parseEmbedded(iffU);
+    if(e.ok){P=e;edits=new Array(P.count).fill(null);$('emb').classList.remove('hide');msg($('loadMsg'),(P.approx||(P.truncated&&P.truncated.length))?'warn':'ok','Opened (self-contained layout, no .cdf needed): '+P.count+' resources.'+(P.badAdlerPools&&P.badAdlerPools.length?'\nNote: pool '+P.badAdlerPools.join(', ')+' has a wrong zlib checksum in this file (data itself is fine).':'')+(P.shortPools&&P.shortPools.length?'\nNote: pool '+P.shortPools.map(s=>s.pool+' is '+s.missing+' byte(s) shorter than declared').join(', ')+'.':'')+(P.truncated&&P.truncated.length?'\nNote: '+P.truncated.join(', ')+' is a few bytes shorter than its size record says (usually a missing last mip from an earlier edit). It is kept exactly as it is.':'')+(P.approx?'\n\nOPEN IN READ-ONLY MODE: this file\'s size table differs from the ones I know ('+P.why+'). Exporting works; Build is disabled until I can read its size table. Please send this .iff to Claude.':''));await embRender();}
+    else msg($('loadMsg'),'warn',(tried?tried+'\n':'')+e.error+'\n\nThe Structure and Raw bytes sections below still work. Send the Structure text to Claude to get this layout supported.');}
+    catch(err){msg($('loadMsg'),'bad','Could not read this file: '+err.message);}}
+  else if(!set&&!iffU)msg($('loadMsg'),'warn','Load an .iff (and its .cdf if it has one).');
+  structure();
+});
+$('size').addEventListener('change',e=>{outSize=+e.target.value;render();});
+$('resetBtn').addEventListener('click',()=>{items=new Array(set.n).fill(null);render();});
+
+function render(){
+  const tb=$('rows');tb.innerHTML='';const big=set.n*(HDR+chainBytes(outSize,outSize));
+  $('sizeNote').textContent=(outSize!==set.slots[0].w?'All resources will be resized to '+outSize+'x'+outSize+'. ':'')+'Output .cdf size: '+(big/1048576).toFixed(1)+' MB.'+(big>1.5e9?' This is near the limit of what a browser can hold in memory; use resize_cf.py (Python) for bigger.':'');
+  for(let i=0;i<set.n;i++){
+    const tr=document.createElement('tr');if(items[i])tr.className='rep';
+    const src=items[i]||{w:set.slots[i].w,h:set.slots[i].h,rgba:extractRGBA(set,i)};
+    const td=()=>tr.appendChild(document.createElement('td'));
+    td().appendChild(thumb(src.rgba,src.w,src.h));
+    td().textContent='Slot '+i+' = '+nm(i);
+    td().textContent=items[i]?'IMPORT: '+items[i].name+' ('+items[i].w+'x'+items[i].h+')':set.slots[i].w+'x'+set.slots[i].h+', 32-bit, '+mipCount(set.slots[i].w,set.slots[i].h)+' mips, at '+hex(i*set.S);
+    const ex=td();
+    for(const [lab,fn] of [['DDS',()=>save(nm(i)+'.dds',ddsFile(set.slots[i].w,set.slots[i].h,cdfU.subarray(i*set.S+HDR,(i+1)*set.S)))],
+      ['PNG',async()=>save(nm(i)+'.png',await pngOf(extractRGBA(set,i),set.slots[i].w,set.slots[i].h))],
+      ['RAW',()=>save(nm(i)+'.chunk.bin',cdfU.slice(i*set.S,(i+1)*set.S))]]){
+      const b=document.createElement('button');b.className='s';b.textContent=lab;b.style.marginRight='4px';b.onclick=fn;ex.appendChild(b);}
+    const im=td(),inp=document.createElement('input');inp.type='file';
+    inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{items[i]=await readItem(f);msg($('buildMsg'),'','');}catch(err){msg($('buildMsg'),'bad','Slot '+i+': '+err.message);}render();};
+    im.appendChild(inp);if(items[i]){const u=document.createElement('button');u.className='s';u.textContent='Undo';u.onclick=()=>{items[i]=null;render();};im.appendChild(u);}
+    tb.appendChild(tr);}
+}
+$('zipAll').addEventListener('click',()=>{const fl=[];for(let i=0;i<set.n;i++)fl.push({name:nm(i)+'.dds',data:ddsFile(set.slots[i].w,set.slots[i].h,cdfU.subarray(i*set.S+HDR,(i+1)*set.S))});save('textures.zip',makeZip(fl));});
+async function build(zip){
+  msg($('buildMsg'),'ok','Building...');await new Promise(r=>setTimeout(r,30));
+  try{const r=buildSet(set,outSize,items),chk=parseSet(r.iff,r.cdf);if(!chk.ok)throw new Error('Self-check failed: '+chk.error);
+    if(zip)save((files.iff.name.replace(/\.iff$/i,''))+'_edited.zip',makeZip([{name:files.iff.name,data:r.iff},{name:files.cdf.name,data:r.cdf}]));
+    else{save(files.iff.name,r.iff);setTimeout(()=>save(files.cdf.name,r.cdf),400);}
+    msg($('buildMsg'),'ok','Done: '+set.n+' resources at '+outSize+'x'+outSize+', .cdf '+(r.cdf.length/1048576).toFixed(1)+' MB. Passed a re-read check.'+(r.notes.length?'\n'+r.notes.join('\n'):''));
+  }catch(err){msg($('buildMsg'),'bad',err.message);}
+}
+$('buildBtn').onclick=()=>build(false);$('buildZip').onclick=()=>build(true);
+
+
+/* ===== embedded layout UI ===== */
+const safe=s=>s.replace(/[^A-Za-z0-9_.-]/g,'_');
+function thumbTex(r){const t=r.tex;let w=t.w,h=t.h,off=0,l=0;const d=r.chunks[1].data;while(w>256&&l<t.mips-1){off+=lvlSize(t.fmt,w,h);w=Math.max(1,w>>1);h=Math.max(1,h>>1);l++;}
+  let rgba;if(t.fmt===0x15){rgba=new Uint8Array(w*h*4);for(let p=0;p<w*h;p++){const q=off+p*4;rgba[p*4]=d[q+2];rgba[p*4+1]=d[q+1];rgba[p*4+2]=d[q];rgba[p*4+3]=255;}}else rgba=decodeDXT(d,off,w,h,t.fmt);
+  for(let p=3;p<rgba.length;p+=4)rgba[p]=255;return thumb(rgba,w,h);}
+function curRes(i){const r=P.res[i],e=edits[i];if(!e)return r;const nr={...r,chunks:e.chunks.map((c,p)=>({off:r.chunks[p].off,align:c.align,size:c.data.length,data:c.data}))};if(r.type==='TXTR'){const h=nr.chunks[0].data;nr.tex={fmt:rd(h,8),w:rd16(h,0x68),h:rd16(h,0x6a),mips:mipsOfHeader(h)};}return nr;}
+async function embRender(){
+  const tb=$('embRows');tb.innerHTML='';
+  {const ty={};P.res.forEach(r=>ty[r.type]=(ty[r.type]||0)+1);$('embInfo').textContent=P.count+' resources ('+Object.entries(ty).map(([k,v])=>k+' x'+v).join(', ')+'), up to '+P.npools+' data pools each. Header comment: '+P.comment+(P.res.some(r=>r.chunks.length<P.npools)?'\nResources with fewer pools than the file maximum (e.g. FxTweakables) are kept as they are.':'');}
+  for(let i=0;i<P.count;i++){
+    const r=curRes(i),tr=document.createElement('tr');if(edits[i])tr.className='rep';
+    const td=()=>tr.appendChild(document.createElement('td'));
+    const c0=td();if(r.tex){try{c0.appendChild(thumbTex(r));}catch(e){c0.textContent='?';}}
+    td().textContent=r.name+'  ['+r.type+']'+(r.type==='FxTweakables'?'  (preserved unchanged; read-only support)':(r.type!=='TXTR'&&r.type!=='SCNE'?'  (unknown type; preserved unchanged)':''));
+    td().textContent=(edits[i]?'IMPORTED ('+edits[i].name+')  ':'')+(r.tex?r.tex.w+'x'+r.tex.h+', '+fmtName(r.tex.fmt)+', '+r.tex.mips+' mips, ':'')+r.chunks.map((c,p)=>'pool'+p+' '+c.data.length+' B').join(', ');
+    const ex=td(),btn=(lab,fn)=>{const b=document.createElement('button');b.className='s';b.textContent=lab;b.style.cssText='margin:0 4px 4px 0';b.onclick=async()=>{try{await fn();}catch(e){msg($('embMsg'),'bad',e.message);}};ex.appendChild(b);};
+    if(r.tex){btn('DDS',()=>save(safe(r.name)+'.dds',ddsOut(r.tex.fmt,r.tex.w,r.tex.h,r.tex.mips,r.chunks[1].data)));
+      btn('PNG',async()=>save(safe(r.name)+'.png',await pngOf(decodeLevel0(r.tex.fmt,r.tex.w,r.tex.h,r.chunks[1].data),r.tex.w,r.tex.h)));}
+    btn('RES',()=>save(safe(r.name)+'.'+r.type+'.res',resPack(r)));
+    if(r.type==='SCNE'&&r.chunks.length>=2){let mi=null;try{mi=modelDetect(r.chunks[0].data,r.chunks[1].data);}catch(e){}
+      if(mi&&mi.ok){btn('N2KM',()=>save(safe(r.name)+'.N2KM',toN2KM(modelExport(mi,r.chunks[0].data,r.chunks[1].data))));
+        btn('OBJ',()=>save(safe(r.name)+'.obj',toOBJ(modelExport(mi,r.chunks[0].data,r.chunks[1].data))));
+        btn('Mesh PNG',async()=>save(safe(r.name)+'_mesh.png',await meshPng(modelExport(mi,r.chunks[0].data,r.chunks[1].data))));}}
+    if(r.type!=='TXTR'&&r.type!=='SCNE')btn('Inspect',()=>{const v=$('fxView');v.classList.remove('hide');v.textContent=r.name+' ['+r.type+'], '+r.chunks.map((c,p)=>'pool'+p+' '+c.data.length+' bytes, align '+c.align).join('; ')+'\nRaw view only; this tool does not interpret the contents. Export with RES/DRAM and re-import to replace it byte for byte.\n\n'+hexdump(r.chunks[0].data,2048);});
+    r.chunks.forEach((c,p)=>btn(p===0?'DRAM':p===1?'VRAM':'POOL'+p,()=>save(safe(r.name)+'.'+r.type+'.'+(p===0?'dram':p===1?'vram':'pool'+p)+'.bin',c.data)));
+    const im=td(),inp=document.createElement('input');inp.type='file';
+    inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{embImport.notes=[];await embImport(i,f,{keepTriangles:$('hhKeep').checked});msg($('embMsg'),'ok','Imported '+f.name+' into '+P.res[i].name+'. Click Build new .iff to save.'+(embImport.notes.length?'\n'+embImport.notes.join('\n'):''));}catch(err){msg($('embMsg'),'bad',P.res[i].name+': '+err.message);}await embRender();};
+    im.appendChild(inp);if(edits[i]){const u=document.createElement('button');u.className='s';u.textContent='Undo';u.onclick=async()=>{edits[i]=null;await embRender();};im.appendChild(u);}
+    tb.appendChild(tr);}
+  hhRefresh();
+}
+async function embImport(i,file,opts){
+  opts=opts||{};
+  const r=P.res[i],base=curRes(i),u=new Uint8Array(await file.arrayBuffer()),n=file.name.toLowerCase();let chunks;
+  if(/\.res$/.test(n)){const k=resUnpack(u,r.chunks.length);if(k.type!==r.type.slice(0,4).trim())throw new Error('That package is a '+k.type+', this resource is a '+r.type+'.'); /* .res stores only the first 4 characters of the type */chunks=k.chunks;}
+  else if(r.type==='TXTR'&&/\.dds$/.test(n))chunks=newTexture(base,ddsIn(u));
+  else if(r.type==='TXTR'&&/\.(png|jpe?g|bmp|webp)$/.test(n)){const bmp=await createImageBitmap(file),c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0);const d=x.getImageData(0,0,bmp.width,bmp.height);
+    chunks=newTexture(base,textureFromImage(base,new Uint8Array(d.data.buffer.slice(0)),bmp.width,bmp.height));}
+  else if(r.type==='SCNE'&&/\.(n2km|obj)$/.test(n)){const mi=modelDetect(base.chunks[0].data,base.chunks[1].data);if(!mi.ok)throw new Error('This model layout is not recognised, so a model cannot be imported into it ('+mi.error+'). You can still replace the whole resource with a .res package or DRAM/VRAM chunk files.');
+    const ms=/\.n2km$/.test(n)?fromN2KM(u):fromOBJ(new TextDecoder().decode(u)),o=modelImport(mi,base.chunks[0].data,base.chunks[1].data,ms,{keepTriangles:!!opts.keepTriangles});chunks=[{align:base.chunks[0].align,data:o.p0},{align:base.chunks[1].align,data:o.p1}];embImport.notes=(ms.warnings||[]).concat(o.notes);}
+  else if(/\.(dram|vram|pool\d)\.bin$/.test(n)){const p=/dram/.test(n)?0:/vram/.test(n)?1:+n.match(/pool(\d)/)[1];if(p>=r.chunks.length)throw new Error('This resource ('+r.type+') has only '+r.chunks.length+' pool(s); there is no pool '+p+'.');chunks=base.chunks.map((c,q)=>({align:c.align,data:q===p?u:c.data}));}
+  else throw new Error('Unsupported file. Use .dds / image for textures, .res for any resource, or a .dram.bin / .vram.bin chunk.');
+  edits[i]={name:file.name,chunks};
+}
+embImport.notes=[];
+async function embBuild(){
+  if(P.approx)throw new Error('Build is disabled for this file (read-only mode). Exports still work.');
+  msg($('embMsg'),'ok','Building and compressing...');await new Promise(r=>setTimeout(r,30));
+  const res=P.res.map((r,i)=>curRes(i)),out=await buildEmbedded(P,res),chk=await parseEmbedded(out);
+  if(!chk.ok)throw new Error('Self-check failed: '+chk.error);
+  for(let i=0;i<res.length;i++){if(chk.res[i].name!==res[i].name||chk.res[i].type!==res[i].type||chk.res[i].chunks.length!==res[i].chunks.length)throw new Error('Self-check failed on '+res[i].name+' (name/type/pool count changed)');for(let p=0;p<res[i].chunks.length;p++){const a=chk.res[i].chunks[p].data,b=res[i].chunks[p].data;if(a.length!==b.length||!a.every((v,k)=>v===b[k]))throw new Error('Self-check failed on '+res[i].name+' pool '+p+': rebuilt data differs');}}
+  save(files.iff.name,out);msg($('embMsg'),'ok','Done. New .iff is '+(out.length/1048576).toFixed(2)+' MB ('+P.count+' resources, passed a re-read check). Keep a backup of your original.'+(P.badAdlerPools&&P.badAdlerPools.length?'\nThe original had a wrong zlib checksum in pool '+P.badAdlerPools.join(', ')+'; the rebuilt file has a correct one.':'')+(P.shortPools&&P.shortPools.length?'\nThe original declared a pool slightly larger than its data; that declared size was kept.':''));
+}
+$('embBuild').onclick=()=>embBuild().catch(e=>msg($('embMsg'),'bad',e.message));
+$('embReset').onclick=async()=>{edits=new Array(P.count).fill(null);await embRender();};
+$('embZip').onclick=()=>{const fl=[];for(let i=0;i<P.count;i++){const r=curRes(i);if(r.tex)fl.push({name:safe(r.name)+'.dds',data:ddsOut(r.tex.fmt,r.tex.w,r.tex.h,r.tex.mips,r.chunks[1].data)});fl.push({name:safe(r.name)+'.'+r.type+'.res',data:resPack(r)});}save(files.iff.name.replace(/\.iff$/i,'')+'_export.zip',makeZip(fl));};
+$('embPrev').onclick=()=>{const T=P.res.map((r,i)=>curRes(i)).filter(r=>r.tex),B=300,cols=Math.min(3,T.length||1),rows=Math.ceil(T.length/cols)||1,c=document.createElement('canvas');c.width=cols*B;c.height=rows*B;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+  T.forEach((r,i)=>{const th=thumbTex(r),px=(i%cols)*B,py=Math.floor(i/cols)*B;x.drawImage(th,px,py,B,B);x.fillStyle='rgba(0,0,0,.7)';x.fillRect(px,py,200,18);x.fillStyle='#fff';x.font='13px sans-serif';x.fillText(r.name+' '+r.tex.w+'x'+r.tex.h,px+5,py+13);});c.toBlob(b=>save('preview.png',b,'image/png'));};
+
+function meshPng(ms){return new Promise(r=>{const W=420,H=520,c=document.createElement('canvas');c.width=W*2;c.height=H;const x=c.getContext('2d');x.fillStyle='#12141a';x.fillRect(0,0,W*2,H);
+  const cols=['#ff5050','#bbbbbb','#50a0ff','#ffc83c','#78ff78','#ff78ff','#3cffff','#ff963c','#a078ff','#ffff78','#78c8a0','#c87878','#ffaa00'];
+  const draw=(ox,pr)=>{ms.forEach((m,mi)=>{x.strokeStyle=mi===1?'#5a5a5a':cols[mi%cols.length];x.lineWidth=1;for(const t of m.tris){x.beginPath();t.forEach((k,j)=>{const p=pr(m.pos[k]);j?x.lineTo(ox+210+p[0]*6.2,470-p[1]*6.2):x.moveTo(ox+210+p[0]*6.2,470-p[1]*6.2);});x.closePath();x.stroke();}});};
+  draw(0,p=>[p[0],p[1]]);draw(W,p=>[-p[2]+8,p[1]]);c.toBlob(r,'image/png');});}
+
+/* ===== hihead card: N2KM export / import / inspect ===== */
+const hhIdx=()=>P?P.res.findIndex(r=>r.name==='hihead'&&r.type==='SCNE'&&r.chunks.length>=2):-1;
+let hhInfo=null;
+function hhCur(){const i=hhIdx();if(i<0)return null;const r=curRes(i),mi=modelDetect(r.chunks[0].data,r.chunks[1].data);return {i,r,mi};}
+function hhRefresh(){
+  const card=$('hh'),i=hhIdx();if(i<0){card.classList.add('hide');return;}card.classList.remove('hide');
+  const c=hhCur(),dis=!c.mi.ok;['hhExport','hhExportObj','hhExportPng','hhImport'].forEach(id=>$(id).disabled=dis);
+  if(c.mi.ok){const ms=modelExport(c.mi,c.r.chunks[0].data,c.r.chunks[1].data);hhInfo=ms;
+    $('hhInfo').textContent='hihead: '+c.mi.K+' meshes, '+c.mi.V+' vertices, '+ms.reduce((a,m)=>a+m.tris.length,0)+' triangles'+(edits[i]?'  (contains a pending import)':'')+(c.mi.relocated?'. Layout: re-built head (14-mesh style, triangle data stored behind the vertex rows)':'. Layout: standard head')+'. DRAM '+c.r.chunks[0].data.length+' B, VRAM '+c.r.chunks[1].data.length+' B.';
+    $('hhTable').textContent=describeMeshes(ms);}
+  else{hhInfo=null;const pr=modelProbe(c.r.chunks[0].data);
+    $('hhInfo').textContent='The data of this hihead does not match either head layout this tool understands (standard 13-mesh or re-built 14-mesh), so N2KM import/export is switched off for it ('+c.mi.error+').';
+    $('hhTable').textContent=pr?'Mesh record table found: '+pr.K+' meshes, '+pr.V+' vertices (declared)\\nmesh  vertices  declared faces\\n'+pr.meshes.map((m,k)=>String(k).padEnd(6)+String(m.n).padEnd(10)+m.faces).join('\\n')+'\\n\\nIts structure could not be verified, so it is not guessed.\nThe RES / DRAM / VRAM buttons in the table above still export and import this hihead exactly, and a whole hihead can be transplanted from another CF with a .res file.':'No mesh record table found.';}
+}
+function hhBase(){return (files.iff?files.iff.name.replace(/\.iff$/i,''):'cf')+'_hihead';}
+$('hhExport').onclick=()=>{try{const c=hhCur();if(!c||!c.mi.ok)throw new Error('hihead is not available.');
+  const ms=modelExport(c.mi,c.r.chunks[0].data,c.r.chunks[1].data),bytes=toN2KM(ms),back=fromN2KM(bytes),d=compareMeshes(ms,back,1e-6,1e-6);
+  if(d.length)throw new Error('Self-check of the exported file failed:\n'+d.join('\n'));
+  save(hhBase()+'.N2KM',bytes);
+  msg($('hhMsg'),'ok','Exported '+hhBase()+'.N2KM ('+bytes.length+' bytes): '+ms.length+' meshes, '+ms.reduce((a,m)=>a+m.pos.length,0)+' vertices, '+ms.reduce((a,m)=>a+m.tris.length,0)+' triangles.\nThe file was read back and matches the hihead exactly (positions, UVs, triangles, mesh order). Use "Inspect / verify" below to reopen the saved file.'+(ms.some(m=>m.name.length>3)?'\nMesh names are stored in 3 characters, so meshes 10 and up share the name "0-1"; they are matched by order.':''));}
+  catch(e){msg($('hhMsg'),'bad',e.message);}};
+$('hhExportObj').onclick=()=>{try{const c=hhCur();save(hhBase()+'.obj',toOBJ(modelExport(c.mi,c.r.chunks[0].data,c.r.chunks[1].data)));msg($('hhMsg'),'ok','OBJ exported for viewing/editing in other programs. OBJ is not an N2KM file; import it back only with the same vertex order and counts.');}catch(e){msg($('hhMsg'),'bad',e.message);}};
+$('hhExportPng').onclick=async()=>{try{const c=hhCur();save(hhBase()+'_mesh.png',await meshPng(modelExport(c.mi,c.r.chunks[0].data,c.r.chunks[1].data)));}catch(e){msg($('hhMsg'),'bad',e.message);}};
+$('hhImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const i=hhIdx();embImport.notes=[];await embImport(i,f,{keepTriangles:$('hhKeep').checked});
+    msg($('hhMsg'),'ok','Imported '+f.name+' into hihead (read back and checked). It is pending: press "Build new .iff" in section 2 to save it.'+(embImport.notes.length?'\n'+embImport.notes.join('\n'):''));}
+  catch(err){msg($('hhMsg'),'bad','Import failed. Nothing was changed.\n'+err.message);}
+  await embRender();};
+$('hhInspect').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const out=$('hhOut');out.classList.remove('hide');
+  try{const u=new Uint8Array(await f.arrayBuffer()),ms=fromN2KM(u);let t=f.name+': valid N2KM file, '+u.length+' bytes.\n'+(ms.warnings.length?'Warnings: '+ms.warnings.join(' ')+'\n':'')+'\n'+describeMeshes(ms)+'\n\n';
+    const c=hhCur();
+    if(c&&c.mi.ok){const cur=modelExport(c.mi,c.r.chunks[0].data,c.r.chunks[1].data),d=compareMeshes(ms,cur,1/256+1e-6,1/32767+1e-6);
+      t+=d.length===0?'Compared with the loaded hihead: IDENTICAL (positions within storage precision, UVs, triangles, mesh order).':'Compared with the loaded hihead: DIFFERENT\n  '+d.join('\n  ');
+      const same=ms.length===cur.length&&ms.every((m,k)=>m.pos.length===cur[k].pos.length);
+      t+='\nCan be imported into this hihead: '+(same?(cur.every((m,k)=>sameTris(m.tris,ms[k].tris))?'yes (same vertex counts and faces)':'only with "Keep the hihead\'s triangles" (faces differ)'):'no (vertex/mesh counts differ)');}
+    out.textContent=t;msg($('hhMsg'),'ok','Read '+f.name+' successfully.');}
+  catch(err){out.textContent='';out.classList.add('hide');msg($('hhMsg'),'bad',err.message);}};
+
+const rawSrc=()=>$('rawWhich').value==='iff'?iffU:cdfU;
+$('rawExp').onclick=()=>{const u=rawSrc();if(!u)return msg($('rawMsg'),'bad','That file is not loaded.');const o=num($('rawOff').value),l=num($('rawLen').value);
+  if(!(o>=0&&l>0&&o+l<=u.length))return msg($('rawMsg'),'bad','Range is outside the file (size '+u.length+').');save($('rawWhich').value+'_'+hex(o)+'_'+l+'.bin',u.slice(o,o+l));msg($('rawMsg'),'ok','Exported '+l+' bytes.');};
+$('rawPatch').onclick=async()=>{const u=rawSrc(),f=$('rawFile').files[0];if(!u||!f)return msg($('rawMsg'),'bad','Load the file and choose a patch file first.');
+  const p=new Uint8Array(await f.arrayBuffer()),o=num($('rawOff').value);if(!(o>=0&&o+p.length<=u.length))return msg($('rawMsg'),'bad','Patch ('+p.length+' bytes) does not fit inside the file at that offset.');
+  const c=u.slice();c.set(p,o);save(files[$('rawWhich').value].name,c);msg($('rawMsg'),'ok','Patched '+p.length+' bytes at '+hex(o)+' and downloaded.');};
+})();
+</script></body></html>
